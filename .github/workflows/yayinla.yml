@@ -1,0 +1,82 @@
+name: Panoyu yayınla
+
+# TJK deposunu (gizli) yalnız okuma anahtarıyla okur, pano verisini üretir,
+# şifreler ve yalnız şifreli hâlini gh-pages dalına yayınlar.
+# TJK deposuna hiçbir şey yazmaz.
+on:
+  schedule:
+    - cron: "7,37 4-21 * * *"   # UTC; İstanbul saatiyle 07.07–00.37 arası, yarım saatte bir
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["uret/**", ".github/workflows/yayinla.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pano-yayin
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: TJK deposunu oku (yalnız okuma)
+        env:
+          ANAHTAR: ${{ secrets.TJK_OKUMA_ANAHTARI }}
+        run: |
+          set -eu
+          test -n "$ANAHTAR" || { echo "TJK_OKUMA_ANAHTARI tanımlı değil"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ANAHTAR" > ~/.ssh/tjk_okuma && chmod 600 ~/.ssh/tjk_okuma
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/tjk_okuma -o IdentitiesOnly=yes"
+          git clone -q --depth 1 --filter=blob:none --sparse git@github.com:failcakee/TJK---Analiz-Ekibi.git tjk
+          git -C tjk sparse-checkout set --no-cone \
+            '/raporlar/*-puan.json' '/raporlar/*-puan-gunici.json' \
+            '/raporlar/*-kemal-v2.json' '/raporlar/*-kemal-v2-gunici.json' \
+            '/raporlar/*-v2-denetim.md' '/raporlar/*-kanit-etiket.csv' '/raporlar/*-program.csv' \
+            '/sonuclar/*.sonuc.json' \
+            '/karne/kemal_karar.csv' '/karne/tolga_oneri.csv' '/karne/tolga.csv' \
+            '/karne/altili_kupon.csv' '/karne/ganyan_tum.csv'
+          rm -f ~/.ssh/tjk_okuma
+          echo "TJK commit: $(git -C tjk rev-parse --short HEAD)"
+
+      - name: Pano verisini üret
+        run: |
+          set -eu
+          BUGUN=$(TZ=Europe/Istanbul date +%F)
+          GUN=$(ls tjk/raporlar/ | sed -n 's/^\([0-9-]\{10\}\)-puan\.json$/\1/p' | awk -v b="$BUGUN" '$0 <= b' | sort | tail -1)
+          test -n "$GUN" || { echo "puan dosyası yok"; exit 1; }
+          echo "Gösterilen gün: $GUN (bugün $BUGUN)"
+          python3 uret/pano_veri.py "$GUN" tjk cikti
+
+      - name: Şifrele
+        env:
+          PANO_SIFRE: ${{ secrets.PANO_SIFRE }}
+        run: |
+          set -eu
+          pip install -q cryptography
+          python3 uret/site_uret.py cikti site
+
+      - name: Değiştiyse yayınla
+        run: |
+          set -eu
+          git fetch -q origin gh-pages || true
+          ESKI=$(git show origin/gh-pages:veri.ozet 2>/dev/null || true)
+          YENI=$(cat site/veri.ozet)
+          KABUK_DEGISTI=1
+          if git show origin/gh-pages:index.html > /tmp/eski.html 2>/dev/null && cmp -s /tmp/eski.html site/index.html; then KABUK_DEGISTI=0; fi
+          if [ "$ESKI" = "$YENI" ] && [ "$KABUK_DEGISTI" = 0 ]; then echo "Veri değişmedi; yayın yok."; exit 0; fi
+          cd site
+          git init -q -b gh-pages
+          git config user.name "pano-yayin"
+          git config user.email "pano-yayin@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Pano $(TZ=Europe/Istanbul date '+%F %H:%M')"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          echo "Yayınlandı."

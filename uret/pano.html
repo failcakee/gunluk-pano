@@ -1,0 +1,956 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.tp { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.tp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.tp-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.tp-muted { color: var(--color-fg-muted); }
+.tp-small { font-size: var(--cds-font-size-caption); }
+.tp-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); border: 1px solid var(--color-border-line); }
+.tp-pill.ok { color: var(--color-ok); border-color: var(--color-ok); }
+.tp-pill.bad { color: var(--color-bad); border-color: var(--color-bad); }
+.tp-pill.warn { color: var(--color-warn); border-color: var(--color-warn); }
+.tp-tabs { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); padding-bottom: var(--cds-pad-sm); }
+.tp-tab { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 1px solid var(--color-border-line); color: var(--color-fg); border-radius: var(--cds-radius); padding: 4px 10px; cursor: pointer; }
+.tp-tab[aria-selected="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.tp-tab .tp-saat { opacity: .65; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.tp-kosular { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); margin-top: calc(-1 * var(--cds-gap-sm)); }
+.tp-kbtn { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 78px; background: var(--color-panel); border: 1px solid var(--color-border-line); color: var(--color-fg); border-radius: var(--cds-radius); padding: 6px 12px; cursor: pointer; text-align: left; }
+.tp-kbtn b { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-body); }
+.tp-kbtn span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.tp-kbtn[aria-current="true"] { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
+.tp-kbtn.tp-yuksek span::after { content: " · güven 4+"; color: var(--color-ok); }
+.tp-sep { width: 1px; background: var(--color-border-line); margin: 0 var(--cds-gap-xs); }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.tp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.tp-card h3 { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.tp-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.tp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); }
+.tp-wrap { overflow-x: auto; }
+.tp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-body); }
+.tp-table th { text-align: left; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.tp-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.tp-table .n { text-align: right; }
+.tp-table tr.tp-click { cursor: pointer; }
+.tp-table tr.tp-click:hover td { background: var(--color-bg); }
+.tp-table tr.tp-out td { opacity: .45; text-decoration: line-through; }
+.tp-bar { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.tp-bar i { display: inline-block; height: 8px; border-radius: 2px; background: var(--cds-chart-muted); }
+.tp-bar i.tp-fav { background: var(--tp-c0); }
+.tp-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--cds-gap-md); margin: 0; }
+.tp-kv dt { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding-top: 2px; }
+.tp-kv dd { margin: 0; }
+.tp-pick { display: flex; flex-direction: column; gap: 4px; }
+.tp-pick div { display: flex; gap: var(--cds-gap-sm); align-items: baseline; }
+.tp-pick b { font-weight: var(--cds-font-weight-medium); }
+.tp-rank { display: inline-block; min-width: 1.6em; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.tp-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 0; }
+.tp-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+@media print { .tp-tabs { display: none; } .tp section[hidden] { display: block !important; } }
+</style>
+<style>
+#dash-root { --dash-gutter: 0; }
+.tp {
+  --g0: #0C3326; --g1: #164A38; --g2: #1E5A45; --cream: #F3EBD6; --gold: #F2C94C;
+  --color-fg: var(--cream); --color-fg-muted: rgba(243, 235, 214, .62); --color-bg: var(--g0); --color-panel: var(--g1);
+  --color-border-line: rgba(243, 235, 214, .12); --color-ok: #8FDCA6; --color-bad: #FF9A8A; --color-warn: var(--gold);
+  --cds-chart-muted: rgba(243, 235, 214, .22);
+  background: linear-gradient(180deg, #134434 0%, #0C3326 55%, #0A2C21 100%); color: var(--cream);
+  border-radius: 32px; padding: clamp(18px, 4vw, 36px);
+  font-family: ui-rounded, "SF Pro Rounded", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.tp .tp-title { font-family: inherit; font-weight: 700; letter-spacing: -.01em; }
+.tp-head .tp-title { font-size: 22px; font-weight: 600; }
+.tp [data-draw="tarih"] { background: rgba(243, 235, 214, .1); color: var(--cream); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 13px; letter-spacing: .04em; }
+.tp-hero { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.tp-hero-num { font-size: clamp(34px, 7vw, 48px); font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--cream); font-variant-numeric: tabular-nums; min-width: 1ch; }
+.tp-hero-sub { font-size: clamp(17px, 3.4vw, 22px); font-weight: 400; color: var(--cream); }
+.tp-hero .tp-dots, .tp-hero .tp-dots-leg { flex-basis: 100%; }
+.tp-hero .tp-dots { margin-top: 12px; }
+.tp-dots { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.tp-dot { width: 14px; height: 14px; border-radius: 50%; background: rgba(243, 235, 214, .16); border: 0; padding: 0; cursor: pointer; }
+.tp-dot.on { background: var(--gold); }
+.tp-dot.mid { background: rgba(242, 201, 76, .42); }
+.tp-dots-leg { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); margin-top: 8px; }
+.tp #ozet-cumle { font-size: 15px; }
+.tp .tp-tabs { border-bottom: 0; padding: 6px; gap: 6px; background: rgba(0, 0, 0, .18); border-radius: 999px; width: fit-content; max-width: 100%; }
+.tp .tp-tab { border: 0; border-radius: 999px; background: transparent; color: var(--cream); padding: 9px 16px; font-size: 14px; font-weight: 600; }
+.tp .tp-tab[aria-selected="true"] { background: var(--gold); color: var(--g0); }
+.tp .tp-tab[aria-selected="true"] .tp-saat { opacity: .75; }
+.tp .tp-sep { background: rgba(243, 235, 214, .18); }
+.tp .tp-kbtn { border: 0; border-radius: 20px; background: var(--g1); padding: 10px 16px; min-width: 92px; }
+.tp .tp-kbtn b { font-weight: 700; }
+.tp .tp-kbtn[aria-current="true"] { background: var(--gold); color: var(--g0); box-shadow: none; }
+.tp .tp-kbtn[aria-current="true"] span { color: rgba(12, 51, 38, .75); }
+.tp .tp-kbtn.tp-yuksek span::after { content: " ●"; color: var(--gold); }
+.tp .tp-kbtn.tp-yuksek[aria-current="true"] span::after { color: var(--g0); }
+.tp .tp-card { background: var(--g1); border: 0; border-radius: 26px; box-shadow: inset 0 1px 0 rgba(243, 235, 214, .06); }
+.tp .tp-card h3 { color: var(--color-fg-muted); letter-spacing: .08em; font-size: 11px; }
+.tp .tp-big { font-family: inherit; font-weight: 800; font-size: 48px; letter-spacing: -.03em; color: var(--cream); }
+.tp #kart-denetim .tp-big { font-size: 32px; }
+.tp .tp-table th { color: var(--color-fg-muted); border-bottom-color: rgba(243, 235, 214, .12); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.tp .tp-table td { border-bottom-color: rgba(243, 235, 214, .08); }
+.tp .tp-table tr.tp-click:hover td { background: rgba(243, 235, 214, .05); }
+.tp .tp-bar i { height: 10px; border-radius: 999px; }
+.tp .tp-bar i.tp-fav { background: var(--gold); }
+.tp .tp-pill { border-width: 0; background: rgba(243, 235, 214, .1); }
+.tp .tp-pill.ok { background: rgba(143, 220, 166, .16); }
+.tp .tp-pill.bad { background: rgba(255, 154, 138, .16); }
+.tp .tp-pill.warn { background: rgba(242, 201, 76, .16); }
+.tp .tp-pick b { font-size: 18px; font-weight: 700; }
+.tp .tp-pick div:first-child b { color: var(--gold); font-size: 22px; }
+.tp details summary { cursor: pointer; color: var(--color-fg-muted); }
+.tp .tp-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tp .tp-tabs::-webkit-scrollbar { display: none; }
+.tp .tp-tab { white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .tp .tp-tabs { padding: 4px; gap: 2px; }
+  .tp .tp-tab { padding: 8px 11px; font-size: 13px; }
+  .tp #sekmeler .tp-saat, .tp #dun-sekmeler .tp-saat { display: none; }
+  .tp .tp-sep { margin: 0 2px; }
+  .tp .tp-gunler .tp-tab { font-size: 14px; padding: 8px 16px; }
+}
+.tp .tp-iz { display: inline-flex; justify-content: flex-start; width: 60px; flex: 0 0 60px; }
+.tp .tp-yuzde { display: inline-block; min-width: 3.2em; text-align: right; }
+.tp .tp-kupon { font: inherit; text-align: left; color: var(--cream); background: rgba(0, 0, 0, .18); border: 2px solid transparent; border-radius: 20px; padding: 14px 16px; cursor: pointer; }
+.tp .tp-kupon:hover { border-color: rgba(242, 201, 76, .45); }
+.tp .tp-kupon[aria-pressed="true"] { border-color: var(--gold); }
+.tp .tp-ayaklar { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.tp .tp-ayak { background: rgba(0, 0, 0, .18); border-radius: 18px; overflow: hidden; }
+.tp .tp-ayak-bas { text-align: center; font-weight: 700; font-size: 14px; padding: 10px 8px; border-bottom: 1px solid rgba(243, 235, 214, .14); cursor: pointer; }
+.tp .tp-ayak-bas small { display: block; font-weight: 600; font-size: 11px; color: var(--color-fg-muted); margin-bottom: 2px; }
+.tp .tp-ayak-bas small.ok { color: var(--color-ok); }
+.tp .tp-ayak-bas small.bad { color: var(--color-bad); }
+.tp .tp-ayak table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tp .tp-ayak td { padding: 5px 8px; border-bottom: 1px solid rgba(243, 235, 214, .06); vertical-align: middle; }
+.tp .tp-ayak td.p { width: 3.4em; text-align: right; color: var(--color-fg-muted); }
+.tp .tp-ayak td.s { width: 2.2em; text-align: right; color: var(--color-fg-muted); font-size: 11px; }
+.tp .tp-ayak td.g { width: 3.4em; text-align: right; font-size: 12px; color: var(--cream); }
+.tp .tp-ayak tr.kazanan td.g { color: var(--gold); font-weight: 700; }
+.tp .tp-ayak tr.kosmaz td { opacity: .45; text-decoration: line-through; }
+.tp .tp-ayak .jk { color: var(--color-fg-muted); font-size: 11px; }
+.tp .tp-ayak tr.kupon td.p, .tp .tp-ayak tr.kupon .ad { color: var(--gold); font-weight: 700; }
+.tp .tp-ayak tr.kazanan .ad { display: inline-block; border: 2px solid var(--cream); border-radius: 999px; padding: 0 7px; }
+.tp .tp-ayak tr.kupon.kazanan .ad { border-color: var(--gold); }
+.tp-alan { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.tp-alan[hidden] { display: none; }
+.tp .tp-gunler { background: rgba(243, 235, 214, .08); }
+.tp .tp-gunler .tp-tab { font-size: 16px; padding: 10px 22px; }
+.tp .tp-kbtn.tp-tuttu span::after { content: " ✓"; color: var(--gold); }
+.tp .tp-kbtn.tp-tuttu[aria-current="true"] span::after { color: var(--g0); }
+.tp .tp-table td.tp-bizim { color: var(--gold); font-weight: 700; }
+.tp .tp-table tr.tp-ilk3 td:first-child { font-weight: 800; }
+.tp .tp-sonuc { display: grid; grid-template-columns: auto 1fr auto; gap: 6px var(--cds-gap-md); align-items: baseline; }
+.tp .tp-sonuc b { font-size: 18px; font-weight: 700; }
+.tp .tp-sonuc .tp-yer { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+.tp .tp-sonuc .tp-yer.ok { color: var(--gold); font-weight: 700; }
+@media print { .tp { background: #0C3326; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+
+<div class="tp" id="pano">
+  <header class="tp-head" id="baslik">
+    <h1 class="tp-title">TJK günlük pano</h1>
+    <span class="tp-muted" data-draw="tarih" data-source="gun" data-field="tarih" data-row="0">—</span>
+    <span data-draw="durum" data-source="gun" data-field="durum" data-row="0">—</span>
+  </header>
+  <nav class="tp-tabs tp-gunler" id="gunler" role="tablist" aria-label="Gün">
+    <button class="tp-tab" role="tab" data-gun="bugun" aria-selected="true">Bugün <span class="tp-saat" data-draw="gun-bugun-tarih" data-source="gun" data-field="tarih" data-row="0"></span></button>
+    <button class="tp-tab" role="tab" data-gun="dun" aria-selected="false">Dün <span class="tp-saat" data-draw="gun-dun-tarih" data-source="dun" data-field="tarih" data-row="0"></span></button>
+  </nav>
+  <div class="tp-alan" id="bugun-alan">
+  <div class="tp-hero" id="hero" data-embeddable>
+    <div class="tp-hero-num dash-skeleton" data-draw="hero-sayi" data-source="gun" data-field="kosu_sayisi" data-row="0">—</div>
+    <div class="tp-hero-sub">koşu bugün</div>
+    <div class="tp-dots" data-draw="hero-nokta" data-source="kosular" role="img" aria-label="Her nokta bir koşu, saat sırasıyla; sarı: güven 4–5, soluk sarı: güven 3"></div>
+    <div class="tp-dots-leg"><span data-draw="hero-ilk">—</span><span>sarı: güven 4–5</span><span data-draw="hero-son">—</span></div>
+  </div>
+  <p class="tp-muted dash-skeleton" data-draw="ozet-cumle" id="ozet-cumle">—</p>
+
+  <nav class="tp-tabs" id="sekmeler" role="tablist" aria-label="Sekmeler">
+    <button class="tp-tab" role="tab" data-tab="ozet" aria-selected="true">Özet</button>
+    <button class="tp-tab" role="tab" data-tab="tolga" aria-selected="false">Bahis</button>
+    <span class="tp-sep" aria-hidden="true"></span>
+    <span data-draw="hipodrom-sekmeleri" data-source="kosular" style="display:contents"></span>
+  </nav>
+  <nav class="tp-kosular" id="kosu-listesi" aria-label="Koşular" hidden>
+    <span data-draw="kosu-listesi" data-source="kosular" style="display:contents"></span>
+  </nav>
+
+  <section id="ozet" role="tabpanel">
+    <div class="tp-grid">
+      <div class="tp-card" id="kart-kosu" data-embeddable>
+        <h3>Koşu</h3>
+        <div class="tp-big dash-skeleton" data-draw="k-kosu" data-source="gun" data-field="kosu_sayisi" data-row="0">—</div>
+        <div class="tp-small tp-muted" data-draw="k-hip" data-source="gun" data-field="hipodromlar" data-row="0">—</div>
+      </div>
+      <div class="tp-card" id="kart-guvenli" data-embeddable>
+        <h3>Güveni 4–5 koşu</h3>
+        <div class="tp-big dash-skeleton" data-draw="k-guvenli" data-source="guvenli_sayisi">—</div>
+        <div class="tp-small tp-muted">Kemal'in güveni 4 ya da 5, belirsiz işaretsiz</div>
+      </div>
+      <div class="tp-card" id="kart-bahis" data-embeddable>
+        <h3>Tolga'nın bahisleri</h3>
+        <div class="tp-big dash-skeleton" data-draw="k-bahis" data-source="gun" data-field="bahis_sayisi" data-row="0">—</div>
+        <div class="tp-small tp-muted">toplam <span data-draw="k-yatirilan" data-source="gun" data-field="yatirilan" data-row="0">—</span> TL yatırıldı</div>
+      </div>
+      <div class="tp-card" id="kart-denetim" data-embeddable>
+        <h3>V2 denetimi</h3>
+        <div class="tp-big dash-skeleton" data-draw="k-denetim" data-source="gun" data-field="durum" data-row="0">—</div>
+        <div class="tp-small tp-muted" data-draw="k-denetim-satir" data-source="gun" data-field="denetim" data-row="0">—</div>
+      </div>
+    </div>
+
+    <div class="tp-card" id="ozet-tablo" style="margin-top: var(--cds-gap-md)">
+      <h3>Bütün koşular · satıra dokununca koşu açılır</h3>
+      <div class="tp-wrap">
+        <table class="tp-table" data-source="kosular" data-row-key="kosu">
+          <thead><tr>
+            <th data-field="etiket">Koşu</th><th data-field="saat">Saat</th><th data-field="favori">Favori</th>
+            <th data-field="ikinci">2. şans</th><th data-field="ucuncu">3. aday</th>
+            <th data-field="guven" class="n">Güven</th><th data-field="kanit">Kanıt</th><th data-field="tolga_oneri">Tolga</th>
+          </tr></thead>
+          <tbody data-draw="ozet-satirlar"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tolga" role="tabpanel" hidden>
+    <nav class="tp-tabs" id="bb-sekmeler" role="tablist" aria-label="Bahis türü" style="margin-bottom: var(--cds-gap-md)">
+      <button class="tp-tab" role="tab" data-bb="bb-tek" aria-selected="true">Tek koşu</button>
+      <button class="tp-tab" role="tab" data-bb="bb-altili" aria-selected="false">Altılı</button>
+    </nav>
+    <div id="bb-altili" hidden>
+      <div class="tp-card" id="bugun-altili" data-embeddable>
+        <h3>Tolga'nın bugünkü altılı kuponları · karta dokununca ayaklar açılır</h3>
+        <div class="tp-grid" data-draw="bugun-altili-ozet" data-source="bugun_kuponlar"></div>
+        <p class="tp-note">Sanal kupon (en fazla 2.000 TL); maliyet kombinasyon × birim bedel. Kazanan ertesi sabah yazılır.</p>
+      </div>
+      <div class="tp-card" id="bugun-altili-detay-kart" style="margin-top: var(--cds-gap-md)" hidden>
+        <h3 data-draw="bugun-altili-baslik">—</h3>
+        <div class="tp-ayaklar" data-draw="bugun-altili-detay" data-source="atlar"></div>
+        <p class="tp-note">Puan: sabahki V2 puanımız, atlar bu sıraya göre. Sarı: kupondaki atlar. Üstü çizili at gün içinde koşmaz oldu. Ayak başlığına dokununca koşu açılır.</p>
+      </div>
+    </div>
+    <div id="bb-tek">
+    <div class="tp-card" id="tolga-bahis" data-embeddable>
+      <h3>Bugünkü bahisler (ana kasa)</h3>
+      <div class="tp-wrap">
+        <table class="tp-table" data-source="tolga" data-row-key="kosu,at">
+          <thead><tr>
+            <th data-field="etiket">Koşu</th><th data-field="tur">Tür</th><th data-field="at">At</th>
+            <th data-field="yatirilan" class="n">Yatırılan (TL)</th><th data-field="sonuc">Sonuç</th><th data-field="kasa_sonrasi" class="n">Kasa sonrası (TL)</th>
+          </tr></thead>
+          <tbody data-draw="tolga-satirlar"></tbody>
+        </table>
+      </div>
+      <p class="tp-note">Kasa sonrası, ödemesi ertesi sabah TJK sonuç PDF'inden yazılan bahislerde boş kalır.</p>
+    </div>
+    <div class="tp-card" id="tolga-oneri" style="margin-top: var(--cds-gap-md)">
+      <h3>Her koşu için öneri</h3>
+      <div class="tp-wrap">
+        <table class="tp-table" data-source="kosular" data-row-key="kosu">
+          <thead><tr>
+            <th data-field="etiket">Koşu</th><th data-field="tolga_oneri">Öneri</th><th data-field="tolga_atlar">At</th>
+            <th data-field="kasadan">Kasadan</th><th data-field="tolga_gerekce">Gerekçe</th>
+          </tr></thead>
+          <tbody data-draw="oneri-satirlar"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section id="kosu" role="tabpanel" hidden>
+    <div class="tp-head">
+      <h2 class="tp-title" data-draw="kosu-baslik" data-source="kosular" data-field="etiket">—</h2>
+      <span class="tp-muted" data-draw="kosu-alt">—</span>
+    </div>
+    <div class="tp-two" style="margin-top: var(--cds-gap-md)">
+      <div class="tp-card" id="kosu-kemal">
+        <h3>Kemal'in kararı</h3>
+        <div data-draw="kosu-kemal">—</div>
+      </div>
+      <div class="tp-card" id="kosu-tolga">
+        <h3>Tolga</h3>
+        <div data-draw="kosu-tolga">—</div>
+      </div>
+    </div>
+    <div class="tp-card" id="kosu-atlar" style="margin-top: var(--cds-gap-md)">
+      <h3>Bizim sıralama (GENEL PUANLAMA V2.0)</h3>
+      <div class="tp-wrap">
+        <table class="tp-table" data-source="atlar" data-row-key="kosu,at">
+          <thead><tr>
+            <th data-field="sira" class="n">Sıra</th><th data-field="at">At</th><th data-field="puan" class="n">Puan</th>
+            <th data-field="kazanma" class="n">Kazanma %</th><th data-field="ilk3" class="n">İlk 3 %</th>
+            <th data-field="etken" class="n">Etken</th><th data-field="v1_sira" class="n">V1 sıra</th><th data-field="gunici_sira" class="n">Gün içi sıra</th>
+          </tr></thead>
+          <tbody data-draw="at-satirlar"></tbody>
+        </table>
+      </div>
+      <p class="tp-note">Kazanma ve ilk 3 olasılıkları KEMAL V2.0 model içi olasılıklardır, güven değildir. Üstü çizili at gün içinde koşmaz oldu. V1 sıra eski sistem gölgesidir.</p>
+    </div>
+  </section>
+  </div>
+
+  <div class="tp-alan" id="dun-alan" hidden>
+    <nav class="tp-tabs" id="dun-sekmeler" role="tablist" aria-label="Dünün sekmeleri">
+      <button class="tp-tab" role="tab" data-dtab="dun" aria-selected="true">Özet</button>
+      <button class="tp-tab" role="tab" data-dtab="dunbahis" aria-selected="false">Bahis</button>
+      <span class="tp-sep" aria-hidden="true"></span>
+      <span data-draw="dun-hipodrom-sekmeleri" data-source="dun" style="display:contents"></span>
+    </nav>
+    <nav class="tp-kosular" id="dun-kosu-listesi" aria-label="Dünün koşuları" hidden>
+      <span data-draw="dun-kosu-listesi" data-source="dun" style="display:contents"></span>
+    </nav>
+
+    <section id="dun" role="tabpanel">
+      <div class="tp-card" id="dun-kart" data-embeddable>
+        <h3>Dünün özeti · <span data-draw="dun-tarih" data-source="dun" data-field="tarih" data-row="0">—</span></h3>
+        <div class="tp-grid">
+          <div><div class="tp-big dash-skeleton" data-draw="dun-fav" data-source="dun_favori_kazandi">—</div><div class="tp-small tp-muted">favorimiz kazandı</div></div>
+          <div><div class="tp-big dash-skeleton" data-draw="dun-ilk3" data-source="dun_kazanan_ilk3">—</div><div class="tp-small tp-muted">kazanan bizim ilk 3'ümüzdeydi</div></div>
+          <div><div class="tp-big dash-skeleton" data-draw="dun-bahis" data-source="dun_bahis">—</div><div class="tp-small tp-muted">Tolga'nın bahsi</div></div>
+        </div>
+      </div>
+      <div class="tp-card" id="dun-tablo" style="margin-top: var(--cds-gap-md)">
+        <h3>Koşu koşu · satıra dokununca koşu açılır</h3>
+        <div class="tp-wrap">
+          <table class="tp-table" data-source="dun" data-row-key="kosu">
+            <thead><tr>
+              <th data-field="etiket">Koşu</th><th data-field="saat">Saat</th><th data-field="favori">Favorimiz</th><th data-field="guven" class="n">Güven</th>
+              <th data-field="kazanan">Kazanan</th><th data-field="fav_sira" class="n">Favorinin sırası</th><th data-field="kazanan_bizim" class="n">Kazanan bizde</th>
+            </tr></thead>
+            <tbody data-draw="dun-satirlar"></tbody>
+          </table>
+        </div>
+        <p class="tp-note">"Kazanan bizde": kazanan Kemal'in sabahki favorisi (1.), ikinci şansı (2.) ya da 3. adayıysa. Sonuçlar sonuclar/ dosyasından. Atların ganyanı koşu içinde (koşu sonrası kayıt).</p>
+      </div>
+    </section>
+
+    <section id="dunbahis" role="tabpanel" hidden>
+      <nav class="tp-tabs" id="db-sekmeler" role="tablist" aria-label="Bahis türü" style="margin-bottom: var(--cds-gap-md)">
+        <button class="tp-tab" role="tab" data-db="db-tek" aria-selected="true">Tek koşu</button>
+        <button class="tp-tab" role="tab" data-db="db-altili" aria-selected="false">Altılı</button>
+      </nav>
+      <div id="db-tek">
+      <div class="tp-card" id="dun-bahis-kart" data-embeddable>
+        <h3>Dünkü bahisler (ana kasa)</h3>
+        <div class="tp-wrap">
+          <table class="tp-table" data-source="dun_tolga" data-row-key="kosu,at">
+            <thead><tr>
+              <th data-field="etiket">Koşu</th><th data-field="tur">Tür</th><th data-field="at">At</th>
+              <th data-field="yatirilan" class="n">Yatırılan (TL)</th><th data-field="sonuc">Sonuç</th><th data-field="kasa_sonrasi" class="n">Kasa sonrası (TL)</th>
+            </tr></thead>
+            <tbody data-draw="dun-bahis-satirlar"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tp-card" id="dun-oneri" style="margin-top: var(--cds-gap-md)">
+        <h3>Her koşu için öneri ve sonuç</h3>
+        <div class="tp-wrap">
+          <table class="tp-table" data-source="dun" data-row-key="kosu">
+            <thead><tr>
+              <th data-field="etiket">Koşu</th><th data-field="tolga_oneri">Öneri</th><th data-field="tolga_atlar">At</th>
+              <th data-field="kasadan">Kasadan</th><th data-field="kazanan">Kazanan</th><th data-field="tolga_gerekce">Gerekçe</th>
+            </tr></thead>
+            <tbody data-draw="dun-oneri-satirlar"></tbody>
+          </table>
+        </div>
+        <p class="tp-note">Kasadan yalnız Kemal'in güveni 4–5 ve belirsiz işaretsiz koşular oynanır; ötekiler yalnız öneridir.</p>
+      </div>
+      </div>
+      <div id="db-altili" hidden>
+        <div class="tp-card" id="dun-altili" data-embeddable>
+          <h3>Tolga'nın altılı kuponları · karta dokununca ayaklar açılır</h3>
+          <div class="tp-grid" data-draw="dun-altili-ozet" data-source="dun_kuponlar"></div>
+          <p class="tp-note">Sanal kupon (en fazla 2.000 TL); maliyet kombinasyon × birim bedel. Ödeme gösterilmez.</p>
+        </div>
+        <div class="tp-card" id="dun-altili-detay-kart" style="margin-top: var(--cds-gap-md)" hidden>
+          <h3 data-draw="dun-altili-baslik">—</h3>
+          <div class="tp-ayaklar" data-draw="dun-altili-detay" data-source="dun_atlar"></div>
+          <p class="tp-note">Puan: sabahki V2 puanımız, atlar bu sıraya göre. Sarı: kupondaki atlar. Halka içindeki at kazandı. Sağda ganyan (koşu sonrası) ve küçük sayıyla bitirdiği sıra.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="dunkosu" role="tabpanel" hidden>
+      <div class="tp-head">
+        <h2 class="tp-title" data-draw="dk-baslik" data-source="dun" data-field="etiket">—</h2>
+        <span class="tp-muted" data-draw="dk-alt">—</span>
+      </div>
+      <div class="tp-card" id="dk-kemal" style="margin-top: var(--cds-gap-md)">
+        <h3>Sabahki tahminimiz ve sonuç</h3>
+        <div data-draw="dk-ozet">—</div>
+      </div>
+      <div class="tp-card" id="dk-atlar" style="margin-top: var(--cds-gap-md)">
+        <h3>Sonuç · yanında bizim sıralamamız</h3>
+        <div class="tp-wrap">
+          <table class="tp-table" data-source="dun_atlar" data-row-key="kosu,at">
+            <thead><tr>
+              <th data-field="gercek_sira" class="n">Sonuç</th><th data-field="at">At</th><th data-field="derece">Derece</th><th data-field="fark">Fark</th><th data-field="ganyan" class="n">Ganyan</th>
+              <th data-field="sira" class="n">Bizim sıra</th><th data-field="puan" class="n">Puan</th><th data-field="kazanma" class="n">Kazanma %</th>
+            </tr></thead>
+            <tbody data-draw="dk-satirlar"></tbody>
+          </table>
+        </div>
+        <p class="tp-note">Bizim sıra: sabahki GENEL PUANLAMA V2.0 sırası; sarı at adı bizim ilk 3'ümüz. Fark: atın arkasındaki ata fark. Kazanma %: model içi olasılık, güven değildir.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  window.TP = window.TP || { sekme: 'ozet', kosu: null };
+  const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+  const nf0 = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+  TP.fmt = (x, d) => (x == null || x === '' || isNaN(+x)) ? '—' : (d === 0 ? nf0 : nf).format(+x);
+  TP.enc = (s) => encodeURIComponent(String(s));
+  TP.el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  TP.mark = (e, src, field, where) => { e.dataset.source = src; e.dataset.field = field; if (where) e.dataset.where = where; return e; };
+  TP.ac = (sekme, kosu) => {
+    TP.sekme = sekme; if (kosu) TP.kosu = kosu;
+    document.querySelectorAll('#bugun-alan > section').forEach((s) => { s.hidden = s.id !== sekme; });
+    const hip = TP.kosu ? TP.kosu.replace(/-\d+$/, '') : null;
+    document.querySelectorAll('#sekmeler .tp-tab').forEach((b) => {
+      const sec = b.dataset.tab ? b.dataset.tab === sekme : (sekme === 'kosu' && b.dataset.hip === hip);
+      b.setAttribute('aria-selected', sec ? 'true' : 'false');
+    });
+    document.querySelectorAll('#kosu-listesi').forEach((n) => { n.hidden = sekme !== 'kosu'; });
+    document.querySelectorAll('#kosu-listesi .tp-kbtn').forEach((b) => {
+      b.hidden = b.dataset.hip !== hip; b.setAttribute('aria-current', b.dataset.kosu === TP.kosu ? 'true' : 'false');
+    });
+    dash.setLink(sekme === 'kosu' ? 'k-' + TP.kosu : sekme);
+    if (sekme === 'kosu') ['kosu-baslik', 'kosu-alt', 'kosu-kemal', 'kosu-tolga', 'at-satirlar'].forEach((n) => dash.draw(n));
+  };
+  TP.gun = TP.gun || 'bugun'; TP.dsekme = TP.dsekme || 'dun';
+  const tpGunGoster = (g) => {
+    document.querySelectorAll('#gunler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.gun === g ? 'true' : 'false'));
+    const ba = document.getElementById('bugun-alan'), da = document.getElementById('dun-alan');
+    if (ba) ba.hidden = g !== 'bugun'; if (da) da.hidden = g !== 'dun';
+  };
+  TP.dac = (s, kosu) => {
+    TP.dsekme = s; if (kosu) TP.dkosu = kosu;
+    if (TP.gun !== 'dun') { TP.gun = 'dun'; tpGunGoster('dun'); }
+    document.querySelectorAll('#dun-alan > section').forEach((x) => { x.hidden = x.id !== s; });
+    const hip = TP.dkosu ? TP.dkosu.replace(/-\d+$/, '') : null;
+    document.querySelectorAll('#dun-sekmeler .tp-tab').forEach((b) => b.setAttribute('aria-selected', (b.dataset.dtab ? b.dataset.dtab === s : (s === 'dunkosu' && b.dataset.hip === hip)) ? 'true' : 'false'));
+    document.querySelectorAll('#dun-kosu-listesi').forEach((n) => { n.hidden = s !== 'dunkosu'; });
+    document.querySelectorAll('#dun-kosu-listesi .tp-kbtn').forEach((b) => { b.hidden = b.dataset.hip !== hip; b.setAttribute('aria-current', b.dataset.kosu === TP.dkosu ? 'true' : 'false'); });
+    dash.setLink(s === 'dunkosu' ? 'd-' + TP.dkosu : 'dun');
+    if (s === 'dunkosu') ['dk-baslik', 'dk-alt', 'dk-ozet', 'dk-satirlar'].forEach((n) => dash.draw(n));
+  };
+  TP.gunAc = (g) => { TP.gun = g; tpGunGoster(g); if (g === 'dun') TP.dac(TP.dsekme); else TP.ac(TP.sekme || 'ozet'); };
+  document.querySelectorAll('#gunler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.gunAc(b.dataset.gun)));
+  document.querySelectorAll('#dun-sekmeler .tp-tab[data-dtab]').forEach((b) => b.addEventListener('click', () => TP.dac(b.dataset.dtab)));
+  TP.dbAc = (id) => {
+    TP.db = id;
+    ['db-tek', 'db-altili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
+    document.querySelectorAll('#db-sekmeler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.db === id ? 'true' : 'false'));
+  };
+  document.querySelectorAll('#db-sekmeler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.dbAc(b.dataset.db)));
+  TP.bbAc = (id) => {
+    TP.bb = id;
+    ['bb-tek', 'bb-altili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
+    document.querySelectorAll('#bb-sekmeler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.bb === id ? 'true' : 'false'));
+  };
+  document.querySelectorAll('#bb-sekmeler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.bbAc(b.dataset.bb)));
+  document.querySelectorAll('#sekmeler .tp-tab[data-tab]').forEach((b) => b.addEventListener('click', () => TP.ac(b.dataset.tab)));
+  const h = (location.hash || '').slice(1);
+  const dIlk = h === 'dun' ? ['dun'] : h.startsWith('d-') ? ['dunkosu', h.slice(2)] : null;
+  if (dIlk) {
+    TP.gun = 'dun'; TP.dsekme = dIlk[0]; if (dIlk[1]) TP.dkosu = dIlk[1]; tpGunGoster('dun');
+    document.querySelectorAll('#dun-alan > section').forEach((x) => { x.hidden = x.id !== TP.dsekme; });
+    document.querySelectorAll('#dun-sekmeler .tp-tab[data-dtab]').forEach((b) => b.setAttribute('aria-selected', TP.dsekme === 'dun' ? 'true' : 'false'));
+    document.querySelectorAll('#dun-kosu-listesi').forEach((n) => { n.hidden = TP.dsekme !== 'dunkosu'; });
+  }
+  const ilk = h === 'tolga' ? [h] : h.startsWith('k-') ? ['kosu', h.slice(2)] : null;
+  if (ilk) { TP.sekme = ilk[0]; if (ilk[1]) TP.kosu = ilk[1]; document.querySelectorAll('#bugun-alan > section').forEach((s) => { s.hidden = s.id !== TP.sekme; }); document.querySelectorAll('#sekmeler .tp-tab[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === TP.sekme ? 'true' : 'false')); document.querySelectorAll('#kosu-listesi').forEach((n) => { n.hidden = TP.sekme !== 'kosu'; }); }
+  window.addEventListener('beforeprint', () => document.querySelectorAll('#pano section, #pano .tp-alan').forEach((s) => { s.hidden = false; }));
+  window.addEventListener('afterprint', () => TP.gunAc(TP.gun));
+})();
+</script>
+
+<script>
+dash.calc('guvenli_sayisi', {
+  inputs: ['kosular'],
+  title: "Güveni 4–5 koşu sayısı",
+  description: "Kemal'in güveni 4 ya da 5 olan ve belirsiz işareti olmayan koşular.",
+  fn: (kosular) => kosular.filter((k) => +k.guven >= 4 && !k.belirsiz).length,
+});
+
+const tpText = (name, src, field, fmt) => dash.draw(name, (el) => {
+  const d = dash.data(src);
+  if (d.status !== 'loading') el.classList.remove('dash-skeleton');
+  el.textContent = d.status === 'ok' && d.data.length ? (fmt ? fmt(d.data[0][field]) : String(d.data[0][field] ?? '—')) : (d.status === 'error' ? 'yüklenemedi' : '—');
+});
+tpText('tarih', 'gun', 'tarih', (t) => { const [y, m, g] = String(t).split('-'); return `${g}.${m}.${y}`; });
+tpText('k-kosu', 'gun', 'kosu_sayisi', (x) => TP.fmt(x, 0));
+tpText('k-hip', 'gun', 'hipodromlar');
+tpText('k-bahis', 'gun', 'bahis_sayisi', (x) => TP.fmt(x, 0));
+tpText('k-yatirilan', 'gun', 'yatirilan', (x) => TP.fmt(x, 0));
+tpText('k-denetim', 'gun', 'durum');
+tpText('k-denetim-satir', 'gun', 'denetim');
+
+dash.draw('durum', (el) => {
+  const d = dash.data('gun'); el.replaceChildren();
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+  const s = d.data[0].durum; const p = TP.el('span', 'tp-pill ' + (s === 'TAMAM' ? 'ok' : 'bad'), 'V2 denetimi: ' + s);
+  el.append(p);
+});
+
+dash.draw('k-guvenli', (el) => {
+  const d = dash.data('guvenli_sayisi');
+  if (d.status !== 'loading') el.classList.remove('dash-skeleton');
+  el.textContent = d.status === 'ok' && d.data != null ? TP.fmt(d.data, 0) : '—';
+});
+
+dash.draw('ozet-cumle', (el) => {
+  const g = dash.data('gun'), k = dash.data('kosular'), s = dash.data('guvenli_sayisi');
+  if (g.status !== 'loading' && k.status !== 'loading') el.classList.remove('dash-skeleton');
+  if (g.status !== 'ok' || k.status !== 'ok' || !g.data.length) { el.textContent = g.status === 'error' || k.status === 'error' ? 'Günün verisi yüklenemedi.' : '—'; return; }
+  const r = g.data[0];
+  const enIyi = k.data.filter((x) => +x.guven >= 4 && !x.belirsiz).map((x) => x.etiket);
+  el.replaceChildren(
+    document.createTextNode(`${r.hipodromlar} · `), TP.mark(TP.el('b', null, TP.fmt(r.kosu_sayisi, 0)), 'gun', 'kosu_sayisi'), document.createTextNode(' koşu. '),
+    document.createTextNode(enIyi.length ? `Güveni yüksek koşular: ${enIyi.join(', ')}.` : 'Güveni 4–5 olan koşu yok.'));
+  el.firstChild.nextSibling.dataset.row = '0';
+});
+
+const tpSirali = (rows) => rows.slice().sort((a, b) => String(a.saat).localeCompare(String(b.saat)) || (a.kosu_no - b.kosu_no));
+const tpHip = (kosu) => (kosu || '').replace(/-\d+$/, '');
+// Şehir şehir: hipodromlar ilk koşularının saatine göre, her hipodromun içinde koşu numarasına göre.
+const tpSehir = (rows) => {
+  const ilk = {}; for (const r of rows) { const k = tpHip(r.kosu); if (!(k in ilk) || String(r.saat) < ilk[k]) ilk[k] = String(r.saat); }
+  return rows.slice().sort((a, b) => ilk[tpHip(a.kosu)].localeCompare(ilk[tpHip(b.kosu)]) || tpHip(a.kosu).localeCompare(tpHip(b.kosu)) || (a.kosu_no - b.kosu_no));
+};
+
+dash.draw('hipodrom-sekmeleri', (el) => {
+  const d = dash.data('kosular'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const rows = tpSirali(d.data);
+  if (!TP.kosu && rows.length) TP.kosu = rows[0].kosu;
+  const hips = [];
+  for (const r of rows) { const k = tpHip(r.kosu); if (!hips.find((h) => h.k === k)) hips.push({ k, ad: r.hipodrom, ilk: r.kosu, n: 0, saat: r.saat }); hips.find((h) => h.k === k).n++; }
+  for (const h of hips) {
+    const b = TP.el('button', 'tp-tab', h.ad);
+    b.setAttribute('role', 'tab'); b.dataset.hip = h.k;
+    b.setAttribute('aria-selected', TP.sekme === 'kosu' && tpHip(TP.kosu) === h.k ? 'true' : 'false');
+    b.append(TP.el('span', 'tp-saat', `${h.n} koşu · ${h.saat}`));
+    b.addEventListener('click', () => TP.ac('kosu', tpHip(TP.kosu) === h.k && TP.sekme === 'kosu' ? TP.kosu : h.ilk));
+    el.append(b);
+  }
+});
+
+dash.draw('kosu-listesi', (el) => {
+  const d = dash.data('kosular'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const hip = tpHip(TP.kosu);
+  for (const r of tpSirali(d.data)) {
+    const b = TP.el('button', 'tp-kbtn' + (+r.guven >= 4 && !r.belirsiz ? ' tp-yuksek' : ''));
+    b.dataset.kosu = r.kosu; b.dataset.hip = tpHip(r.kosu); b.hidden = b.dataset.hip !== hip;
+    b.setAttribute('aria-current', r.kosu === TP.kosu ? 'true' : 'false');
+    b.append(TP.el('b', null, `${r.kosu_no}. Koşu`), TP.mark(TP.el('span', null, r.saat || '—'), 'kosular', 'saat', 'kosu=' + TP.enc(r.kosu)));
+    b.addEventListener('click', () => TP.ac('kosu', r.kosu));
+    el.append(b);
+  }
+});
+
+const tpErr = (tb, d, cols) => {
+  if (d.status === 'ok') return false;
+  const tr = document.createElement('tr'); const td = TP.el('td', d.status === 'error' ? 'tp-err' : 'tp-muted', d.status === 'error' ? 'Veri yüklenemedi.' : 'Yükleniyor…');
+  td.colSpan = cols; tr.append(td); tb.replaceChildren(tr); return true;
+};
+
+dash.draw('ozet-satirlar', (tb) => {
+  const d = dash.data('kosular'); if (tpErr(tb, d, 8)) return;
+  const rows = tpSehir(d.data);
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
+    tr.addEventListener('click', () => TP.ac('kosu', r.kosu));
+    const g = r.guven == null ? '—' : TP.fmt(r.guven, 0) + (r.belirsiz ? ' · belirsiz' : '');
+    for (const [v, c] of [[r.etiket], [r.saat], [r.favori], [r.ikinci], [r.ucuncu], [g, 'n'], [r.kanit || '—'], [r.tolga_oneri ? `${r.tolga_oneri}${r.kasadan === 'evet' ? ' (kasadan)' : ''}` : '—']]) tr.append(TP.el('td', c || null, v ?? '—'));
+    return tr;
+  }));
+});
+
+dash.draw('tolga-satirlar', (tb) => {
+  const d = dash.data('tolga'); if (tpErr(tb, d, 6)) return;
+  if (!d.data.length) { const tr = document.createElement('tr'); const td = TP.el('td', 'tp-muted', 'Bugün kasadan bahis yok.'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = TP.enc(r.kosu) + ',' + TP.enc(r.at);
+    const son = TP.el('span', 'tp-pill ' + (r.sonuc === 'tuttu' ? 'ok' : r.sonuc === 'kaybetti' ? 'bad' : 'warn'), r.sonuc);
+    const tdS = document.createElement('td'); tdS.append(son);
+    tr.append(TP.el('td', null, r.etiket), TP.el('td', null, r.tur), TP.el('td', null, r.at), TP.el('td', 'n', TP.fmt(r.yatirilan, 0)), tdS, TP.el('td', 'n', TP.fmt(r.kasa_sonrasi)));
+    return tr;
+  }));
+});
+
+dash.draw('oneri-satirlar', (tb) => {
+  const d = dash.data('kosular'); if (tpErr(tb, d, 5)) return;
+  const rows = tpSehir(d.data);
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = TP.enc(r.kosu);
+    tr.append(TP.el('td', null, r.etiket), TP.el('td', null, r.tolga_oneri || '—'), TP.el('td', null, r.tolga_atlar || '—'), TP.el('td', null, r.kasadan || '—'), TP.el('td', 'tp-small', r.tolga_gerekce || '—'));
+    return tr;
+  }));
+});
+
+const tpKosu = () => { const d = dash.data('kosular'); return d.status === 'ok' ? d.data.find((r) => r.kosu === TP.kosu) : null; };
+
+dash.draw('kosu-baslik', (el) => {
+  const r = tpKosu(); el.textContent = r ? r.etiket : '—';
+  if (r) el.dataset.where = 'kosu=' + TP.enc(r.kosu);
+});
+dash.draw('kosu-alt', (el) => {
+  const r = tpKosu(); if (!r) { el.textContent = '—'; return; }
+  el.textContent = [r.saat, r.cins, r.mesafe ? TP.fmt(r.mesafe, 0) + ' m' : null, r.pist, r.irk, r.saha ? r.saha + ' at' : null].filter(Boolean).join(' · ');
+});
+
+dash.draw('kosu-kemal', (el) => {
+  const r = tpKosu(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+  const w = 'kosu=' + TP.enc(r.kosu);
+  const pick = TP.el('div', 'tp-pick');
+  [['1', 'favori'], ['2', 'ikinci'], ['3', 'ucuncu']].forEach(([n, f]) => {
+    const row = document.createElement('div'); row.append(TP.el('span', 'tp-rank', n + '.'), TP.mark(TP.el('b', null, r[f] || '—'), 'kosular', f, w)); pick.append(row);
+  });
+  const kv = TP.el('dl', 'tp-kv');
+  const add = (k, node) => { kv.append(TP.el('dt', null, k)); const dd = document.createElement('dd'); dd.append(node); kv.append(dd); };
+  add('Güven', TP.mark(TP.el('span', null, TP.fmt(r.guven, 0)), 'kosular', 'guven', w));
+  add('Cezalı güven', TP.mark(TP.el('span', null, TP.fmt(r.cezali_guven, 0)), 'kosular', 'cezali_guven', w));
+  add('Puan farkı', TP.mark(TP.el('span', null, TP.fmt(r.puan_farki)), 'kosular', 'puan_farki', w));
+  add('Kanıt', TP.mark(TP.el('span', null, r.kanit || '—'), 'kosular', 'kanit', w));
+  add('Veri güvenilirliği G', TP.mark(TP.el('span', null, TP.fmt(r.G)), 'kosular', 'G', w));
+  if (r.belirsiz) add('Belirsiz', TP.mark(TP.el('span', 'tp-err', r.belirsiz), 'kosular', 'belirsiz', w));
+  if (r.belirsizlikler) add('Belirsizlikler', TP.el('span', 'tp-small', r.belirsizlikler));
+  el.append(pick, document.createElement('br'), kv);
+  if (r.kanit_gerekce) { const det = document.createElement('details'); det.append(TP.el('summary', 'tp-small', 'Kanıt gerekçesi'), TP.el('p', 'tp-small', r.kanit_gerekce)); el.append(det); }
+});
+
+dash.draw('kosu-tolga', (el) => {
+  const r = tpKosu(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+  const w = 'kosu=' + TP.enc(r.kosu);
+  const kv = TP.el('dl', 'tp-kv');
+  const add = (k, node) => { kv.append(TP.el('dt', null, k)); const dd = document.createElement('dd'); dd.append(node); kv.append(dd); };
+  add('Öneri', TP.mark(TP.el('b', null, r.tolga_oneri || '—'), 'kosular', 'tolga_oneri', w));
+  add('At', TP.mark(TP.el('span', null, r.tolga_atlar || '—'), 'kosular', 'tolga_atlar', w));
+  add('Kasadan', TP.mark(TP.el('span', null, r.kasadan || '—'), 'kosular', 'kasadan', w));
+  if (r.tolga_gerekce) add('Gerekçe', TP.el('span', 'tp-small', r.tolga_gerekce));
+  const t = dash.data('tolga');
+  const b = t.status === 'ok' ? t.data.filter((x) => x.kosu === r.kosu) : [];
+  for (const x of b) {
+    const tw = 'kosu=' + TP.enc(x.kosu) + '&at=' + TP.enc(x.at);
+    const span = document.createElement('span');
+    span.append(document.createTextNode(`${x.tur} ${x.at}, `), TP.mark(TP.el('span', null, TP.fmt(x.yatirilan, 0)), 'tolga', 'yatirilan', tw), document.createTextNode(' TL · '),
+      TP.mark(TP.el('span', 'tp-pill ' + (x.sonuc === 'tuttu' ? 'ok' : x.sonuc === 'kaybetti' ? 'bad' : 'warn'), x.sonuc), 'tolga', 'sonuc', tw));
+    add('Bahis', span);
+  }
+  if (!b.length) add('Bahis', TP.el('span', 'tp-muted', 'yok'));
+  if (r.kosmaz_gunici) add('Gün içi koşmaz', TP.mark(TP.el('span', 'tp-err', r.kosmaz_gunici), 'kosular', 'kosmaz_gunici', w));
+  if (r.gunici_favori && r.gunici_favori !== r.favori) add('Gün içi favori', TP.mark(TP.el('b', null, r.gunici_favori), 'kosular', 'gunici_favori', w));
+  el.append(kv);
+});
+
+dash.draw('at-satirlar', (tb) => {
+  const d = dash.data('atlar'); if (tpErr(tb, d, 8)) return;
+  const rows = d.data.filter((r) => r.kosu === TP.kosu).sort((a, b) => a.sira - b.sira);
+  const mx = Math.max(1, ...rows.map((r) => +r.kazanma || 0));
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = TP.el('tr', r.kosmaz ? 'tp-out' : null); tr.dataset.key = TP.enc(r.kosu) + ',' + TP.enc(r.at);
+    const kz = document.createElement('td'); kz.className = 'n';
+    const bar = TP.el('div', 'tp-bar'); const i = TP.el('i', r.sira <= 3 ? 'tp-fav' : null);
+    i.style.width = Math.max(2, Math.round(60 * (+r.kazanma || 0) / mx)) + 'px';
+    const iz = TP.el('span', 'tp-iz'); iz.append(i);
+    bar.append(iz, TP.el('span', 'tp-yuzde', TP.fmt(r.kazanma, 1))); kz.append(bar);
+    tr.append(TP.el('td', 'n', TP.fmt(r.sira, 0)), TP.el('td', null, r.at), TP.el('td', 'n', TP.fmt(r.puan)), kz, TP.el('td', 'n', TP.fmt(r.ilk3, 1)),
+      TP.el('td', 'n', TP.fmt(r.etken, 0)), TP.el('td', 'n', TP.fmt(r.v1_sira, 0)), TP.el('td', 'n', r.kosmaz ? 'koşmaz' : TP.fmt(r.gunici_sira, 0)));
+    return tr;
+  }));
+});
+
+tpText('hero-sayi', 'gun', 'kosu_sayisi', (x) => TP.fmt(x, 0));
+
+dash.calc('dun_favori_kazandi', {
+  inputs: ['dun'], title: 'Dün favorimizin kazandığı koşu', description: 'Sonucu gelen koşular içinde Kemal\'in sabah favorisinin birinci geldiği koşu sayısı / sonucu gelen koşu sayısı.',
+  fn: (d) => { const t = d.filter((r) => r.durum === 'tamamlandı'); return { n: t.filter((r) => r.fav_sira === 1).length, top: t.length }; },
+});
+dash.calc('dun_kazanan_ilk3', {
+  inputs: ['dun'], title: 'Dün kazananın bizim ilk 3\'ümüzde olduğu koşu', description: 'Kazananın Kemal\'in favori, ikinci şans ya da 3. adayı olduğu koşu sayısı / sonucu gelen koşu sayısı.',
+  fn: (d) => { const t = d.filter((r) => r.durum === 'tamamlandı'); return { n: t.filter((r) => r.kazanan_bizim).length, top: t.length }; },
+});
+dash.calc('dun_bahis', {
+  inputs: ['dun'], title: 'Dün Tolga\'nın bahisleri', description: 'Dünkü koşularda kasadan oynanan bahis sayısı ve tutanlar.',
+  fn: (d) => { const b = d.filter((r) => r.tolga_at); return { n: b.length, tuttu: b.filter((r) => r.tolga_sonuc === 'tuttu').length }; },
+});
+const tpOran = (name, src) => dash.draw(name, (el) => {
+  const d = dash.data(src); if (d.status !== 'loading') el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok' || !d.data) { el.textContent = '—'; return; }
+  el.replaceChildren(document.createTextNode(TP.fmt(d.data.n, 0)), TP.el('span', 'tp-muted', ' / ' + TP.fmt(d.data.top, 0)));
+});
+tpOran('dun-fav', 'dun_favori_kazandi');
+tpOran('dun-ilk3', 'dun_kazanan_ilk3');
+dash.draw('dun-bahis', (el) => {
+  const d = dash.data('dun_bahis'); if (d.status !== 'loading') el.classList.remove('dash-skeleton');
+  el.textContent = d.status === 'ok' && d.data ? (d.data.n ? `${d.data.tuttu} / ${d.data.n} tuttu` : 'yok') : '—';
+});
+tpText('dun-tarih', 'dun', 'tarih', (t) => { const [y, m, g] = String(t).split('-'); return `${g}.${m}.${y}`; });
+dash.draw('dun-satirlar', (tb) => {
+  const d = dash.data('dun'); if (tpErr(tb, d, 7)) return;
+  if (!d.data.length) { const tr = document.createElement('tr'); const td = TP.el('td', 'tp-muted', 'Dünün kaydı yok.'); td.colSpan = 7; tr.append(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...tpSehir(d.data).map((r) => {
+    const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
+    tr.addEventListener('click', () => TP.dac('dunkosu', r.kosu));
+    const fs = TP.el('td', 'n', r.fav_sira == null ? '—' : TP.fmt(r.fav_sira, 0));
+    if (r.fav_sira === 1) fs.style.color = 'var(--gold)';
+    tr.append(TP.el('td', null, r.etiket), TP.el('td', null, r.saat || '—'), TP.el('td', null, r.favori || '—'), TP.el('td', 'n', TP.fmt(r.guven, 0)),
+      TP.el('td', null, r.durum === 'tamamlandı' ? r.kazanan : 'sonuç yok'), fs, TP.el('td', 'n', r.kazanan_bizim ? r.kazanan_bizim + '.' : '—'));
+    return tr;
+  }));
+});
+
+dash.draw('hero-nokta', (el) => {
+  const d = dash.data('kosular'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  for (const r of tpSirali(d.data)) {
+    const g = +r.guven;
+    const b = TP.el('button', 'tp-dot' + (g >= 4 && !r.belirsiz ? ' on' : g === 3 ? ' mid' : ''));
+    b.setAttribute('aria-label', `${r.etiket} ${r.saat || ''} · güven ${r.guven ?? '—'}`);
+    b.addEventListener('click', () => TP.ac('kosu', r.kosu));
+    el.append(b);
+  }
+});
+dash.draw('hero-ilk', (el) => { const d = dash.data('kosular'); const s = d.status === 'ok' ? tpSirali(d.data) : []; el.textContent = s.length ? s[0].saat : '—'; });
+dash.draw('hero-son', (el) => { const d = dash.data('kosular'); const s = d.status === 'ok' ? tpSirali(d.data) : []; el.textContent = s.length ? s[s.length - 1].saat : '—'; });
+
+const tpKisa = (t) => { const [, m, g] = String(t || '').split('-'); return g ? `${g}.${m}` : ''; };
+tpText('gun-bugun-tarih', 'gun', 'tarih', tpKisa);
+tpText('gun-dun-tarih', 'dun', 'tarih', tpKisa);
+
+dash.draw('dun-hipodrom-sekmeleri', (el) => {
+  const d = dash.data('dun'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const rows = tpSirali(d.data);
+  if (!TP.dkosu && rows.length) TP.dkosu = rows[0].kosu;
+  const hips = [];
+  for (const r of rows) { const k = tpHip(r.kosu); if (!hips.find((h) => h.k === k)) hips.push({ k, ad: r.hipodrom, ilk: r.kosu, n: 0, saat: r.saat }); hips.find((h) => h.k === k).n++; }
+  for (const h of hips) {
+    const b = TP.el('button', 'tp-tab', h.ad);
+    b.setAttribute('role', 'tab'); b.dataset.hip = h.k;
+    b.setAttribute('aria-selected', TP.dsekme === 'dunkosu' && tpHip(TP.dkosu) === h.k ? 'true' : 'false');
+    b.append(TP.el('span', 'tp-saat', `${h.n} koşu · ${h.saat}`));
+    b.addEventListener('click', () => TP.dac('dunkosu', tpHip(TP.dkosu) === h.k && TP.dsekme === 'dunkosu' ? TP.dkosu : h.ilk));
+    el.append(b);
+  }
+});
+
+dash.draw('dun-kosu-listesi', (el) => {
+  const d = dash.data('dun'); el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const hip = tpHip(TP.dkosu);
+  for (const r of tpSirali(d.data)) {
+    const b = TP.el('button', 'tp-kbtn' + (r.fav_sira === 1 ? ' tp-tuttu' : ''));
+    b.dataset.kosu = r.kosu; b.dataset.hip = tpHip(r.kosu); b.hidden = b.dataset.hip !== hip;
+    b.setAttribute('aria-current', r.kosu === TP.dkosu ? 'true' : 'false');
+    if (r.fav_sira === 1) b.title = 'Favorimiz kazandı';
+    b.append(TP.el('b', null, `${r.kosu_no}. Koşu`), TP.mark(TP.el('span', null, r.saat || '—'), 'dun', 'saat', 'kosu=' + TP.enc(r.kosu)));
+    b.addEventListener('click', () => TP.dac('dunkosu', r.kosu));
+    el.append(b);
+  }
+});
+
+dash.draw('dun-bahis-satirlar', (tb) => {
+  const d = dash.data('dun_tolga'); if (tpErr(tb, d, 6)) return;
+  if (!d.data.length) { const tr = document.createElement('tr'); const td = TP.el('td', 'tp-muted', 'Dün kasadan bahis yok.'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = TP.enc(r.kosu) + ',' + TP.enc(r.at);
+    const tdS = document.createElement('td'); tdS.append(TP.el('span', 'tp-pill ' + (r.sonuc === 'tuttu' ? 'ok' : r.sonuc === 'kaybetti' ? 'bad' : 'warn'), r.sonuc));
+    tr.append(TP.el('td', null, r.etiket), TP.el('td', null, r.tur), TP.el('td', null, r.at), TP.el('td', 'n', TP.fmt(r.yatirilan, 0)), tdS, TP.el('td', 'n', TP.fmt(r.kasa_sonrasi)));
+    return tr;
+  }));
+});
+dash.draw('dun-oneri-satirlar', (tb) => {
+  const d = dash.data('dun'); if (tpErr(tb, d, 6)) return;
+  tb.replaceChildren(...tpSehir(d.data).map((r) => {
+    const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
+    tr.addEventListener('click', () => TP.dac('dunkosu', r.kosu));
+    tr.append(TP.el('td', null, r.etiket), TP.el('td', null, r.tolga_oneri || '—'), TP.el('td', null, r.tolga_atlar || '—'), TP.el('td', null, r.kasadan || '—'),
+      TP.el('td', null, r.durum === 'tamamlandı' ? r.kazanan : 'sonuç yok'), TP.el('td', 'tp-small', r.tolga_gerekce || '—'));
+    return tr;
+  }));
+});
+
+dash.calc('dun_kuponlar', {
+  inputs: ['dun_altili'], title: 'Dünkü altılı kuponlarının özeti',
+  description: 'Her kupon için kombinasyon, maliyet ve kazananın kuponda olduğu ayak sayısı; altı ayağın altısı tutarsa kupon tutmuştur.',
+  fn: (rows) => {
+    const m = new Map();
+    for (const r of rows) {
+      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, ayak: 0, tutan: 0, sonuclu: 0 });
+      const k = m.get(r.kupon); k.ayak++; if (r.kazanan_kuponda) k.sonuclu++; if (r.kazanan_kuponda === 'evet') k.tutan++;
+    }
+    return [...m.values()].sort((a, b) => a.hipodrom.localeCompare(b.hipodrom, 'tr') || a.altili_no - b.altili_no);
+  },
+});
+TP.kuponAc = (k) => {
+  TP.kupon = TP.kupon === k ? null : k;
+  const c = document.getElementById('dun-altili-detay-kart'); if (c) c.hidden = !TP.kupon;
+  document.querySelectorAll('#dun-altili .tp-kupon').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kupon === TP.kupon ? 'true' : 'false'));
+  ['dun-altili-baslik', 'dun-altili-detay'].forEach((n) => dash.draw(n));
+  if (TP.kupon && c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+dash.draw('dun-altili-ozet', (el) => {
+  const d = dash.data('dun_kuponlar'); el.replaceChildren();
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
+  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', 'Dün altılı kuponu kurulmadı.')); return; }
+  for (const k of d.data) {
+    const c = TP.el('button', 'tp-kupon'); c.type = 'button'; c.dataset.kupon = k.kupon;
+    c.setAttribute('aria-pressed', TP.kupon === k.kupon ? 'true' : 'false');
+    const durum = k.sonuclu < k.ayak ? 'sonuç bekleniyor' : k.tutan === k.ayak ? 'kupon tuttu' : 'kupon tutmadı';
+    c.append(TP.el('div', 'tp-small tp-muted', `${k.hipodrom} · ${k.altili_no}. altılı`),
+      TP.el('div', 'tp-big', `${k.tutan}/${k.ayak}`),
+      TP.el('div', 'tp-small', `ayak tuttu · ${durum}`),
+      TP.el('div', 'tp-small tp-muted', `${TP.fmt(k.kombinasyon, 0)} kombinasyon · ${TP.fmt(k.maliyet)} TL`));
+    c.addEventListener('click', () => TP.kuponAc(k.kupon));
+    el.append(c);
+  }
+});
+dash.draw('dun-altili-baslik', (el) => {
+  const d = dash.data('dun_kuponlar'); const k = d.status === 'ok' && d.data ? d.data.find((x) => x.kupon === TP.kupon) : null;
+  el.textContent = k ? `${k.hipodrom} · ${k.altili_no}. altılı · ${k.tutan}/${k.ayak} ayak tuttu` : '—';
+});
+dash.draw('dun-altili-detay', (el) => {
+  el.replaceChildren();
+  const L = dash.data('dun_altili'), A = dash.data('dun_atlar'), K = dash.data('dun');
+  if (!TP.kupon) return;
+  if (L.status !== 'ok' || A.status !== 'ok') { el.textContent = L.status === 'error' || A.status === 'error' ? 'Veri yüklenemedi.' : 'Yükleniyor…'; return; }
+  for (const ay of L.data.filter((r) => r.kupon === TP.kupon).sort((a, b) => a.ayak_no - b.ayak_no)) {
+    const ks = K.status === 'ok' ? K.data.find((x) => x.kosu === ay.kosu) : null;
+    const secili = new Set(String(ay.atlar || '').split(' · ').map((s) => s.replace(/\s*\(\d+\)\s*$/, '').trim()));
+    const kol = TP.el('div', 'tp-ayak'); kol.dataset.key = TP.enc(ay.kupon) + ',' + TP.enc(ay.ayak_no);
+    const bas = TP.el('div', 'tp-ayak-bas');
+    const tut = ay.kazanan_kuponda === 'evet' ? '✓ tuttu' : ay.kazanan_kuponda === 'hayır' ? '✗ tutmadı' : 'bekliyor';
+    bas.append(TP.el('small', ay.kazanan_kuponda === 'evet' ? 'ok' : ay.kazanan_kuponda === 'hayır' ? 'bad' : null, `${ay.ayak_no}. ayak · ${tut}`),
+      document.createTextNode(`${ay.kosu_no}. Koşu ${ks && ks.saat ? ks.saat : ''} // ${ks && ks.mesafe ? TP.fmt(ks.mesafe, 0) : ''} ${(ks && ks.pist ? ks.pist : '').toLocaleUpperCase('tr')}`));
+    bas.addEventListener('click', () => TP.dac('dunkosu', ay.kosu));
+    const t = document.createElement('table'); const tb = document.createElement('tbody');
+    for (const x of A.data.filter((y) => y.kosu === ay.kosu && y.sira != null).sort((a, b) => a.sira - b.sira)) {
+      const cls = [secili.has(x.at) ? 'kupon' : '', x.gercek_sira === 1 ? 'kazanan' : ''].join(' ').trim();
+      const tr = TP.el('tr', cls || null); const w = 'kosu=' + TP.enc(x.kosu) + '&at=' + TP.enc(x.at);
+      const tdA = TP.el('td', 'a'); tdA.append(TP.el('span', 'ad', `${x.no ?? ''} ${x.at}`), TP.el('span', 'jk', ` ${x.jokey || ''}${x.kilo != null ? ' (' + TP.fmt(x.kilo) + ')' : ''}`));
+      tr.append(TP.mark(TP.el('td', 'p', TP.fmt(x.puan)), 'dun_atlar', 'puan', w), tdA,
+        TP.mark(TP.el('td', 'g', x.ganyan != null ? TP.fmt(x.ganyan) : ''), 'dun_atlar', 'ganyan', w),
+        TP.mark(TP.el('td', 's', x.gercek_sira ? String(x.gercek_sira) : (x.gercek_durum || '')), 'dun_atlar', 'gercek_sira', w));
+      tb.append(tr);
+    }
+    t.append(tb); kol.append(bas, t); el.append(kol);
+  }
+});
+
+dash.calc('bugun_kuponlar', {
+  inputs: ['altili'], title: 'Bugünkü altılı kuponlarının özeti',
+  description: 'Her kupon için kombinasyon, maliyet ve sonucu gelen ayaklarda kazananın kuponda olduğu ayak sayısı.',
+  fn: (rows) => {
+    const m = new Map();
+    for (const r of rows) {
+      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, ayak: 0, tutan: 0, sonuclu: 0, ilk: r.kosu_no });
+      const k = m.get(r.kupon); k.ayak++; if (r.kazanan_kuponda) k.sonuclu++; if (r.kazanan_kuponda === 'evet') k.tutan++; k.ilk = Math.min(k.ilk, r.kosu_no);
+    }
+    return [...m.values()].sort((a, b) => a.hipodrom.localeCompare(b.hipodrom, 'tr') || a.altili_no - b.altili_no);
+  },
+});
+TP.bkuponAc = (k) => {
+  TP.bkupon = TP.bkupon === k ? null : k;
+  const c = document.getElementById('bugun-altili-detay-kart'); if (c) c.hidden = !TP.bkupon;
+  document.querySelectorAll('#bugun-altili .tp-kupon').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kupon === TP.bkupon ? 'true' : 'false'));
+  ['bugun-altili-baslik', 'bugun-altili-detay'].forEach((n) => dash.draw(n));
+  if (TP.bkupon && c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+dash.draw('bugun-altili-ozet', (el) => {
+  const d = dash.data('bugun_kuponlar'), K = dash.data('kosular'); el.replaceChildren();
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
+  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', 'Bugün altılı kuponu kurulmadı.')); return; }
+  for (const k of d.data) {
+    const c = TP.el('button', 'tp-kupon'); c.type = 'button'; c.dataset.kupon = k.kupon;
+    c.setAttribute('aria-pressed', TP.bkupon === k.kupon ? 'true' : 'false');
+    const ilk = K.status === 'ok' ? K.data.find((x) => x.kosu === k.kupon.replace(/-a\d+$/, '') + '-' + k.ilk) : null;
+    const durum = k.sonuclu === 0 ? `başlangıç ${ilk && ilk.saat ? ilk.saat : k.ilk + '. koşu'}` : k.sonuclu < k.ayak ? `${k.tutan}/${k.sonuclu} ayak tuttu, sürüyor` : (k.tutan === k.ayak ? 'kupon tuttu' : 'kupon tutmadı');
+    c.append(TP.el('div', 'tp-small tp-muted', `${k.hipodrom} · ${k.altili_no}. altılı`),
+      TP.el('div', 'tp-big', `${TP.fmt(k.maliyet)} TL`),
+      TP.el('div', 'tp-small', durum),
+      TP.el('div', 'tp-small tp-muted', `${TP.fmt(k.kombinasyon, 0)} kombinasyon · ${k.ilk}.–${k.ilk + k.ayak - 1}. koşular`));
+    c.addEventListener('click', () => TP.bkuponAc(k.kupon));
+    el.append(c);
+  }
+});
+dash.draw('bugun-altili-baslik', (el) => {
+  const d = dash.data('bugun_kuponlar'); const k = d.status === 'ok' && d.data ? d.data.find((x) => x.kupon === TP.bkupon) : null;
+  el.textContent = k ? `${k.hipodrom} · ${k.altili_no}. altılı · ${TP.fmt(k.kombinasyon, 0)} kombinasyon · ${TP.fmt(k.maliyet)} TL` : '—';
+});
+dash.draw('bugun-altili-detay', (el) => {
+  el.replaceChildren();
+  const L = dash.data('altili'), A = dash.data('atlar'), K = dash.data('kosular');
+  if (!TP.bkupon) return;
+  if (L.status !== 'ok' || A.status !== 'ok') { el.textContent = L.status === 'error' || A.status === 'error' ? 'Veri yüklenemedi.' : 'Yükleniyor…'; return; }
+  for (const ay of L.data.filter((r) => r.kupon === TP.bkupon).sort((a, b) => a.ayak_no - b.ayak_no)) {
+    const ks = K.status === 'ok' ? K.data.find((x) => x.kosu === ay.kosu) : null;
+    const secili = new Set(String(ay.atlar || '').split(' · ').map((s) => s.replace(/\s*\(\d+\)\s*$/, '').trim()));
+    const kol = TP.el('div', 'tp-ayak'); kol.dataset.key = TP.enc(ay.kupon) + ',' + TP.enc(ay.ayak_no);
+    const bas = TP.el('div', 'tp-ayak-bas');
+    const alt = `${ay.ayak_no}. ayak · ${secili.size} at${ay.belirsiz ? ' · belirsiz' : ''}${ay.guven != null ? ' · güven ' + TP.fmt(ay.guven, 0) : ''}`;
+    bas.append(TP.el('small', null, alt),
+      document.createTextNode(`${ay.kosu_no}. Koşu ${ks && ks.saat ? ks.saat : ''} // ${ks && ks.mesafe ? TP.fmt(ks.mesafe, 0) : ''} ${(ks && ks.pist ? ks.pist : '').toLocaleUpperCase('tr')}`));
+    bas.addEventListener('click', () => TP.ac('kosu', ay.kosu));
+    const t = document.createElement('table'); const tb = document.createElement('tbody');
+    for (const x of A.data.filter((y) => y.kosu === ay.kosu).sort((a, b) => a.sira - b.sira)) {
+      const tr = TP.el('tr', [secili.has(x.at) ? 'kupon' : '', x.kosmaz ? 'kosmaz' : ''].join(' ').trim() || null); const w = 'kosu=' + TP.enc(x.kosu) + '&at=' + TP.enc(x.at);
+      const tdA = TP.el('td', 'a'); tdA.append(TP.el('span', 'ad', `${x.no ?? ''} ${x.at}`), TP.el('span', 'jk', ` ${x.jokey || ''}${x.kilo != null ? ' (' + TP.fmt(x.kilo) + ')' : ''}`));
+      tr.append(TP.mark(TP.el('td', 'p', TP.fmt(x.puan)), 'atlar', 'puan', w), tdA, TP.mark(TP.el('td', 's', TP.fmt(x.kazanma, 1)), 'atlar', 'kazanma', w));
+      tb.append(tr);
+    }
+    t.append(tb); kol.append(bas, t); el.append(kol);
+  }
+});
+
+const tpDKosu = () => { const d = dash.data('dun'); return d.status === 'ok' ? d.data.find((r) => r.kosu === TP.dkosu) : null; };
+dash.draw('dk-baslik', (el) => { const r = tpDKosu(); el.textContent = r ? r.etiket : '—'; if (r) el.dataset.where = 'kosu=' + TP.enc(r.kosu); });
+dash.draw('dk-alt', (el) => {
+  const r = tpDKosu(); if (!r) { el.textContent = '—'; return; }
+  el.textContent = [r.saat, r.cins, r.mesafe ? TP.fmt(r.mesafe, 0) + ' m' : null, r.pist, r.irk, r.saha ? r.saha + ' at' : null].filter(Boolean).join(' · ');
+});
+dash.draw('dk-ozet', (el) => {
+  const r = tpDKosu(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+  const w = 'kosu=' + TP.enc(r.kosu);
+  const a = dash.data('dun_atlar');
+  const yer = (at) => { const x = a.status === 'ok' ? a.data.find((y) => y.kosu === r.kosu && y.at === at) : null; return x ? x : null; };
+  const g = TP.el('div', 'tp-sonuc');
+  [['Favori', 'favori'], ['2. şans', 'ikinci'], ['3. aday', 'ucuncu']].forEach(([ad, f]) => {
+    const x = yer(r[f]);
+    const s = x && x.gercek_sira ? `${x.gercek_sira}. geldi` : (x && x.gercek_durum) || (r.durum === 'tamamlandı' ? '—' : 'sonuç yok');
+    g.append(TP.el('span', 'tp-rank', ad), TP.mark(TP.el('b', null, r[f] || '—'), 'dun', f, w),
+      x && x.gercek_sira ? TP.mark(TP.el('span', 'tp-yer' + (x.gercek_sira <= 3 ? ' ok' : ''), s), 'dun_atlar', 'gercek_sira', w + '&at=' + TP.enc(x.at)) : TP.el('span', 'tp-yer', s));
+  });
+  const kv = TP.el('dl', 'tp-kv'); kv.style.marginTop = 'var(--cds-gap-md)';
+  const add = (k, node) => { kv.append(TP.el('dt', null, k)); const dd = document.createElement('dd'); dd.append(node); kv.append(dd); };
+  add('Kazanan', TP.mark(TP.el('b', null, r.kazanan || 'sonuç yok'), 'dun', 'kazanan', w));
+  if (r.kazanan) { const k = yer(r.kazanan); add('Kazananın bizdeki sırası', k && k.sira ? TP.mark(TP.el('span', null, `${k.sira}.`), 'dun_atlar', 'sira', w + '&at=' + TP.enc(k.at)) : TP.el('span', 'tp-muted', '—')); }
+  add('Güven', TP.mark(TP.el('span', null, TP.fmt(r.guven, 0) + (r.belirsiz ? ' · belirsiz' : '')), 'dun', 'guven', w));
+  add('Kanıt', TP.mark(TP.el('span', null, r.kanit || '—'), 'dun', 'kanit', w));
+  add('Tolga', TP.el('span', null, r.tolga_at ? `${r.tolga_tur} ${r.tolga_at} · ${r.tolga_sonuc}` : (r.tolga_oneri ? `öneri: ${r.tolga_oneri} (kasadan oynanmadı)` : '—')));
+  el.append(g, kv);
+});
+dash.draw('dk-satirlar', (tb) => {
+  const d = dash.data('dun_atlar'); if (tpErr(tb, d, 8)) return;
+  const rows = d.data.filter((r) => r.kosu === TP.dkosu).sort((a, b) => (a.gercek_sira ?? 99) - (b.gercek_sira ?? 99) || (a.sira ?? 99) - (b.sira ?? 99));
+  if (!rows.length) { const tr = document.createElement('tr'); const td = TP.el('td', 'tp-muted', 'Bu koşunun sonucu yok.'); td.colSpan = 8; tr.append(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = TP.el('tr', r.gercek_sira && r.gercek_sira <= 3 ? 'tp-ilk3' : null); tr.dataset.key = TP.enc(r.kosu) + ',' + TP.enc(r.at);
+    tr.append(TP.el('td', 'n', r.gercek_sira ? TP.fmt(r.gercek_sira, 0) : (r.gercek_durum || '—')), TP.el('td', r.sira && r.sira <= 3 ? 'tp-bizim' : null, r.at),
+      TP.el('td', null, r.derece || '—'), TP.el('td', 'tp-small', r.fark || ''), TP.el('td', 'n', r.ganyan != null ? TP.fmt(r.ganyan) : '—'), TP.el('td', 'n' + (r.sira && r.sira <= 3 ? ' tp-bizim' : ''), r.sira ? TP.fmt(r.sira, 0) : '—'),
+      TP.el('td', 'n', TP.fmt(r.puan)), TP.el('td', 'n', TP.fmt(r.kazanma, 1)));
+    return tr;
+  }));
+});
+
+dash.onData(() => { const p = document.getElementById('pano'); if (p && dash.colors && dash.colors[0]) p.style.setProperty('--tp-c0', dash.colors[0]); });
+</script>

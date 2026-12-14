@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0C3326">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TJK pano">
+<title>TJK günlük pano</title>
+<style>
+:root {
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 22px;
+  --cds-pad-sm: 6px; --cds-pad-lg: 18px; --cds-radius: 10px;
+  --cds-font-size-caption: 12.5px; --cds-font-size-body: 14px; --cds-font-size-title: 26px;
+  --cds-font-weight-medium: 600; --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --color-fg: #F3EBD6; --color-fg-muted: rgba(243, 235, 214, .62); --color-bg: #0C3326; --color-panel: #164A38;
+  --color-border-line: rgba(243, 235, 214, .12); --color-ok: #8FDCA6; --color-bad: #FF9A8A; --color-warn: #F2C94C;
+  --cds-chart-muted: rgba(243, 235, 214, .22); --tp-c0: #F2C94C;
+}
+html, body { margin: 0; background: #0A2C21; color: #F3EBD6; -webkit-text-size-adjust: 100%; }
+body { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+#dash-root { max-width: 1180px; margin: 0 auto; }
+.dash-skeleton { opacity: .5; }
+#kapi { min-height: 80vh; display: flex; align-items: center; justify-content: center; font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#kapi form { background: #164A38; border-radius: 28px; padding: 28px 24px; width: min(360px, 92vw); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+#kapi h1 { margin: 0; font-size: 22px; font-weight: 700; }
+#kapi p { margin: 0; color: rgba(243, 235, 214, .62); font-size: 14px; }
+#kapi input[type=password] { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(243,235,214,.2); background: #0C3326; color: #F3EBD6; }
+#kapi label { font-size: 14px; display: flex; gap: 8px; align-items: center; color: rgba(243, 235, 214, .8); }
+#kapi button { font: inherit; font-weight: 700; font-size: 16px; padding: 12px; border-radius: 999px; border: 0; background: #F2C94C; color: #0C3326; cursor: pointer; }
+#kapi button[disabled] { opacity: .6; }
+#kapi .hata { color: #FF9A8A; min-height: 1.2em; }
+#cikis { display: block; margin: 18px auto 0; font: inherit; font-size: 12px; background: none; border: 0; color: rgba(243,235,214,.5); cursor: pointer; text-decoration: underline; }
+#guncel { text-align: center; font-size: 12px; color: rgba(243,235,214,.5); margin-top: 10px; font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="kapi">
+  <form id="kapi-form" autocomplete="on">
+    <h1>TJK günlük pano</h1>
+    <p>Devam etmek için şifreyi gir.</p>
+    <input type="text" name="username" value="tjk-pano" autocomplete="username" hidden>
+    <input type="password" id="sifre" autocomplete="current-password" placeholder="Şifre" required>
+    <label><input type="checkbox" id="hatirla" checked> Bu cihazda hatırla</label>
+    <button type="submit" id="ac">Aç</button>
+    <div class="hata" id="hata" role="alert"></div>
+  </form>
+</div>
+<div id="dash-root" hidden>
+<!--PANO-->
+<div id="guncel"></div>
+<button id="cikis" type="button">Bu cihazda şifreyi unut</button>
+</div>
+
+<script>
+// Panonun kendi kodunun beklediği küçük "dash" katmanı: veri, hesap ve çizim.
+window.dash = (() => {
+  const veri = {}, hesap = {}, cizim = {}, cb = [];
+  let durum = 'loading';
+  const ciz = (ad) => {
+    const fn = cizim[ad]; if (!fn) return;
+    document.querySelectorAll('[data-draw="' + ad + '"]').forEach((el) => { try { fn(el); } catch (e) { console.error(ad, e); } });
+  };
+  return {
+    colors: ['#F2C94C'],
+    data(ad) {
+      if (durum !== 'ok') return { status: durum };
+      if (ad in hesap) {
+        try { const h = hesap[ad]; return { status: 'ok', data: h.fn(...h.inputs.map((i) => veri[i] || [])) }; }
+        catch (e) { console.error(ad, e); return { status: 'error' }; }
+      }
+      return { status: 'ok', data: veri[ad] || [] };
+    },
+    calc(ad, tanim) { hesap[ad] = tanim; },
+    draw(ad, fn) { if (fn) cizim[ad] = fn; ciz(ad); },
+    setLink(h) { try { history.replaceState(null, '', '#' + h); } catch (e) {} },
+    onData(fn) { cb.push(fn); },
+    _yukle(v) { Object.assign(veri, v); durum = 'ok'; Object.keys(cizim).forEach(ciz); cb.forEach((f) => f()); },
+    _hata() { durum = 'error'; Object.keys(cizim).forEach(ciz); },
+  };
+})();
+</script>
+<!--PANO_SCRIPT-->
+<script>
+(() => {
+  const ANAHTAR = 'tjk-pano-anahtar';
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const $ = (id) => document.getElementById(id);
+  let paket = null;
+  const getir = async () => {
+    if (paket) return paket;
+    const r = await fetch('veri.enc.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('veri dosyası alınamadı (' + r.status + ')');
+    return (paket = await r.json());
+  };
+  const anahtarTuret = async (sifre, p) => {
+    const ham = await crypto.subtle.importKey('raw', new TextEncoder().encode(sifre), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(p.tuz), iterations: p.tur, hash: 'SHA-256' }, ham, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+  };
+  const coz = async (key, p) => {
+    const acik = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(p.iv) }, key, b64(p.veri));
+    return JSON.parse(new TextDecoder().decode(acik));
+  };
+  const goster = (v, p) => {
+    $('kapi').hidden = true; $('kapi').style.display = 'none'; $('dash-root').hidden = false;
+    const u = p.uretildi ? new Date(p.uretildi) : null;
+    $('guncel').textContent = u ? 'Son güncelleme: ' + u.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) : '';
+    dash._yukle(v);
+  };
+  const kayitliAc = async () => {
+    const s = localStorage.getItem(ANAHTAR); if (!s) return false;
+    try {
+      const k = JSON.parse(s); const p = await getir();
+      if (k.tuz !== p.tuz || k.tur !== p.tur) { localStorage.removeItem(ANAHTAR); return false; }
+      const key = await crypto.subtle.importKey('raw', b64(k.ham), { name: 'AES-GCM' }, false, ['decrypt']);
+      goster(await coz(key, p), p); return true;
+    } catch (e) { localStorage.removeItem(ANAHTAR); return false; }
+  };
+  $('kapi-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); $('hata').textContent = ''; $('ac').disabled = true; $('ac').textContent = 'Açılıyor…';
+    try {
+      const p = await getir(); const key = await anahtarTuret($('sifre').value, p);
+      let v; try { v = await coz(key, p); } catch (e) { throw new Error('Şifre yanlış.'); }
+      if ($('hatirla').checked) {
+        const ham = new Uint8Array(await crypto.subtle.exportKey('raw', key));
+        localStorage.setItem(ANAHTAR, JSON.stringify({ tuz: p.tuz, tur: p.tur, ham: btoa(String.fromCharCode(...ham)) }));
+      }
+      goster(v, p);
+    } catch (e) { $('hata').textContent = e.message || String(e); }
+    finally { $('ac').disabled = false; $('ac').textContent = 'Aç'; }
+  });
+  $('cikis').addEventListener('click', () => { localStorage.removeItem(ANAHTAR); location.reload(); });
+  kayitliAc();
+})();
+</script>
+</body>
+</html>
