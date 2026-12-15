@@ -4,12 +4,14 @@ name: Panoyu yayınla
 # şifreler ve yalnız şifreli hâlini gh-pages dalına yayınlar.
 # TJK deposuna hiçbir şey yazmaz.
 on:
+  # Asıl tetik: TJK deposuna rapor/sonuç/karne girince oradaki pano-tetik.yml bu depoya tetik/tjk.txt yazar (push).
+  # Zamanlayıcı yalnız yedek: GitHub zamanlanmış işleri saatlerce geciktirebiliyor (15.12.2026'da hiç çalışmadı).
   schedule:
     - cron: "7,37 4-21 * * *"   # UTC; İstanbul saatiyle 07.07–00.37 arası, yarım saatte bir
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["uret/**", ".github/workflows/yayinla.yml"]
+    paths: ["uret/**", ".github/workflows/yayinla.yml", "tetik/**"]
 
 permissions:
   contents: write
