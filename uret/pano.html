@@ -144,6 +144,12 @@
 .tp .tp-sonuc b { font-size: 18px; font-weight: 700; }
 .tp .tp-sonuc .tp-yer { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
 .tp .tp-sonuc .tp-yer.ok { color: var(--gold); font-weight: 700; }
+.tp .tp-surumler { margin-top: 2px; }
+.tp .tp-surum-not { font-size: 13px; margin: 6px 0 0; }
+.tp .tp-karne table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tp .tp-karne th, .tp .tp-karne td { padding: 6px 8px; text-align: right; border-bottom: 1px solid rgba(243, 235, 214, .12); }
+.tp .tp-karne th:first-child, .tp .tp-karne td:first-child { text-align: left; }
+.tp .tp-karne tr.secili td { color: var(--gold); font-weight: 700; }
 @media print { .tp { background: #0C3326; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
 
@@ -153,6 +159,17 @@
     <span class="tp-muted" data-draw="tarih" data-source="gun" data-field="tarih" data-row="0">—</span>
     <span data-draw="durum" data-source="gun" data-field="durum" data-row="0">—</span>
   </header>
+  <nav class="tp-tabs tp-surumler" id="surumler" role="tablist" aria-label="Sürüm">
+    <button class="tp-tab" role="tab" data-surum="v1" aria-selected="false">V1</button>
+    <button class="tp-tab" role="tab" data-surum="v2" aria-selected="true">V2</button>
+    <button class="tp-tab" role="tab" data-surum="v3" aria-selected="false">V3</button>
+  </nav>
+  <p class="tp-muted tp-surum-not" id="surum-not">—</p>
+  <div class="tp-card tp-karne" id="surum-karne" data-embeddable>
+    <h3>Sürüm karnesi · <span data-draw="karne-alt" data-source="surum_karne">—</span></h3>
+    <div class="tp-wrap" data-draw="karne-tablo" data-source="surum_karne"></div>
+    <p class="tp-note" data-draw="karne-altili" data-source="v3_altili_karne">—</p>
+  </div>
   <nav class="tp-tabs tp-gunler" id="gunler" role="tablist" aria-label="Gün">
     <button class="tp-tab" role="tab" data-gun="bugun" aria-selected="true">Bugün <span class="tp-saat" data-draw="gun-bugun-tarih" data-source="gun" data-field="tarih" data-row="0"></span></button>
     <button class="tp-tab" role="tab" data-gun="dun" aria-selected="false">Dün <span class="tp-saat" data-draw="gun-dun-tarih" data-source="dun" data-field="tarih" data-row="0"></span></button>
@@ -222,7 +239,7 @@
     </nav>
     <div id="bb-altili" hidden>
       <div class="tp-card" id="bugun-altili" data-embeddable>
-        <h3>Tolga'nın bugünkü altılı kuponları · karta dokununca ayaklar açılır</h3>
+        <h3><span class="tp-kupon-sahip">Tolga'nın</span> bugünkü altılı kuponları · karta dokununca ayaklar açılır</h3>
         <div class="tp-grid" data-draw="bugun-altili-ozet" data-source="bugun_kuponlar"></div>
         <p class="tp-note">Sanal kupon (en fazla 2.000 TL); maliyet kombinasyon × birim bedel. Kazanan ertesi sabah yazılır.</p>
       </div>
@@ -362,7 +379,7 @@
       </div>
       <div id="db-altili" hidden>
         <div class="tp-card" id="dun-altili" data-embeddable>
-          <h3>Tolga'nın altılı kuponları · karta dokununca ayaklar açılır</h3>
+          <h3><span class="tp-kupon-sahip">Tolga'nın</span> altılı kuponları · karta dokununca ayaklar açılır</h3>
           <div class="tp-grid" data-draw="dun-altili-ozet" data-source="dun_kuponlar"></div>
           <p class="tp-note">Sanal kupon (en fazla 2.000 TL); maliyet kombinasyon × birim bedel. Ödeme gösterilmez.</p>
         </div>
@@ -400,6 +417,67 @@
   </div>
 </div>
 
+<script>
+// Sürüm seçici (25.12.2026, Ömer): V1 / V2 / V3. Veri her sürüm için ayrı gelir (kosular_v1, atlar_v3 …);
+// seçilen sürümün kümeleri ana adlara konup bütün pano yeniden çizilir. Güven, kanıt ve Tolga her sürümde V2'nindir.
+(() => {
+  window.TP = window.TP || { sekme: 'ozet', kosu: null };
+  const ANAHTAR = 'tjk-pano-surum', KUMELER = ['kosular', 'atlar', 'altili', 'dun', 'dun_atlar', 'dun_altili'];
+  const NOT = {
+    v1: 'V1: eski genel puanlama sırası. Favori, sıralama ve puan V1\'in; güven, kanıt ve Tolga V2\'den. V1\'in altılı kuponu yok.',
+    v2: 'V2: canlı sistem (GENEL PUANLAMA V2.0 + Kemal). Altılı kuponları Tolga\'nın.',
+    v3: 'V3: gölge (V2B + Karma + Liste, takı, cinsiyet). Favori, sıralama, kazanma % ve altılı V3\'ün; güven, kanıt ve Tolga V2\'den. Puan sütunu boş.',
+  };
+  TP.surum = (() => { try { return localStorage.getItem(ANAHTAR) || 'v2'; } catch (e) { return 'v2'; } })();
+  if (!NOT[TP.surum]) TP.surum = 'v2';
+  const isaretle = () => {
+    document.querySelectorAll('#surumler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.surum === TP.surum ? 'true' : 'false'));
+    const n = document.getElementById('surum-not'); if (n) n.textContent = NOT[TP.surum];
+    document.querySelectorAll('.tp-kupon-sahip').forEach((e) => { e.textContent = TP.surum === 'v3' ? 'V3\'ün' : TP.surum === 'v1' ? 'V1\'in' : 'Tolga\'nın'; });
+  };
+  const asil = dash._yukle;
+  dash._yukle = (v) => {
+    TP.tum = v; const x = Object.assign({}, v);
+    if (TP.surum !== 'v2') KUMELER.forEach((k) => { x[k] = v[k + '_' + TP.surum] || []; });
+    isaretle(); asil(x);
+  };
+  TP.surumSec = (s) => {
+    if (!NOT[s] || s === TP.surum) return;
+    TP.surum = s; try { localStorage.setItem(ANAHTAR, s); } catch (e) {}
+    TP.kupon = null; TP.bkupon = null;
+    ['dun-altili-detay-kart', 'bugun-altili-detay-kart'].forEach((i) => { const c = document.getElementById(i); if (c) c.hidden = true; });
+    if (TP.tum) dash._yukle(TP.tum); else isaretle();
+  };
+  document.querySelectorAll('#surumler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.surumSec(b.dataset.surum)));
+  isaretle();
+  const yuzde = (a, n) => n ? '%' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(100 * a / n) : '—';
+  dash.draw('karne-alt', (el) => {
+    const d = dash.data('surum_karne'); const r = d.status === 'ok' && d.data && d.data[0];
+    el.textContent = r && r.baslangic ? `${r.baslangic.split('-').reverse().join('.')}'den · ${r.gun_sayisi} gün · ${r.kosu} koşu` : 'V3 gölgesi 26.12.2026 sabahı başlıyor';
+  });
+  dash.draw('karne-tablo', (el) => {
+    const d = dash.data('surum_karne'); el.replaceChildren();
+    if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
+    if (!d.data.some((r) => r.kosu)) { el.append(TP.el('div', 'tp-muted', 'Henüz sonucu kesinleşmiş V3 koşusu yok. İlk karşılaştırma V3\'ün ilk gününden sonraki sabah gelir.')); return; }
+    const t = document.createElement('table'); const th = document.createElement('thead'); const hr = document.createElement('tr');
+    ['Sürüm', 'Birinci', 'İlk 2', 'İlk 3', 'Kazananın ort. sırası'].forEach((h) => hr.append(TP.el('th', null, h))); th.append(hr);
+    const tb = document.createElement('tbody');
+    for (const r of d.data) {
+      const tr = TP.el('tr', r.surum.toLowerCase() === TP.surum ? 'secili' : null);
+      tr.append(TP.el('td', null, r.surum), TP.el('td', null, `${r.birinci} · ${yuzde(r.birinci, r.kosu)}`),
+        TP.el('td', null, `${r.ilk2} · ${yuzde(r.ilk2, r.kosu)}`), TP.el('td', null, `${r.ilk3} · ${yuzde(r.ilk3, r.kosu)}`),
+        TP.el('td', null, TP.fmt(r.ort_sira)));
+      tb.append(tr);
+    }
+    t.append(th, tb); el.append(t);
+  });
+  dash.draw('karne-altili', (el) => {
+    const d = dash.data('v3_altili_karne'); const r = d.status === 'ok' && d.data && d.data[0];
+    el.textContent = r && r.kupon ? `V3 altılı: ${r.kupon} kupon sonuçlandı · oynanan ${r.oynanan} (tutan ${r.oynanan_tutan}, maliyet ${TP.fmt(r.maliyet, 0)} TL) · oynanmayan ${r.kupon - r.oynanan} · toplam tutan ${r.tutan}. İkramiye gösterilmez.`
+      : 'Aynı koşular, koşmayan atlar çıkarılmış. Birinci: sürümün ilk tercihi kazandı. V3 altılı karnesi sonuçlanan ilk kupondan sonra.';
+  });
+})();
+</script>
 <script>
 (() => {
   window.TP = window.TP || { sekme: 'ozet', kosu: null };
@@ -786,7 +864,7 @@ dash.calc('dun_kuponlar', {
   fn: (rows) => {
     const m = new Map();
     for (const r of rows) {
-      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, ayak: 0, tutan: 0, sonuclu: 0 });
+      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, not: r.not_ || '', ayak: 0, tutan: 0, sonuclu: 0 });
       const k = m.get(r.kupon); k.ayak++; if (r.kazanan_kuponda) k.sonuclu++; if (r.kazanan_kuponda === 'evet') k.tutan++;
     }
     return [...m.values()].sort((a, b) => a.hipodrom.localeCompare(b.hipodrom, 'tr') || a.altili_no - b.altili_no);
@@ -811,6 +889,7 @@ dash.draw('dun-altili-ozet', (el) => {
       TP.el('div', 'tp-big', `${k.tutan}/${k.ayak}`),
       TP.el('div', 'tp-small', `ayak tuttu · ${durum}`),
       TP.el('div', 'tp-small tp-muted', `${TP.fmt(k.kombinasyon, 0)} kombinasyon · ${TP.fmt(k.maliyet)} TL`));
+    if (k.not) c.append(TP.el('div', 'tp-small', k.not));
     c.addEventListener('click', () => TP.kuponAc(k.kupon));
     el.append(c);
   }
@@ -853,7 +932,7 @@ dash.calc('bugun_kuponlar', {
   fn: (rows) => {
     const m = new Map();
     for (const r of rows) {
-      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, ayak: 0, tutan: 0, sonuclu: 0, ilk: r.kosu_no });
+      if (!m.has(r.kupon)) m.set(r.kupon, { kupon: r.kupon, hipodrom: r.hipodrom, altili_no: r.altili_no, kombinasyon: r.kombinasyon, maliyet: r.maliyet, ayak: 0, tutan: 0, sonuclu: 0, ilk: r.kosu_no, not: r.not_ || '' });
       const k = m.get(r.kupon); k.ayak++; if (r.kazanan_kuponda) k.sonuclu++; if (r.kazanan_kuponda === 'evet') k.tutan++; k.ilk = Math.min(k.ilk, r.kosu_no);
     }
     return [...m.values()].sort((a, b) => a.hipodrom.localeCompare(b.hipodrom, 'tr') || a.altili_no - b.altili_no);
@@ -879,6 +958,7 @@ dash.draw('bugun-altili-ozet', (el) => {
       TP.el('div', 'tp-big', `${TP.fmt(k.maliyet)} TL`),
       TP.el('div', 'tp-small', durum),
       TP.el('div', 'tp-small tp-muted', `${TP.fmt(k.kombinasyon, 0)} kombinasyon · ${k.ilk}.–${k.ilk + k.ayak - 1}. koşular`));
+    if (k.not) c.append(TP.el('div', 'tp-small', k.not));
     c.addEventListener('click', () => TP.bkuponAc(k.kupon));
     el.append(c);
   }
