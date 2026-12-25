@@ -154,7 +154,7 @@ def v3_kupon(gun_, v3, sonuc=None):
             out.append(dict(tarih=gun_, kupon=f"{hk}-a{c['altili_no']}", hipodrom=c["hipodrom"], altili_no=c["altili_no"], ayak_no=i,
                             kosu=kid, kosu_no=kn, at_sayisi=len(atl_), atlar=" · ".join(f"{a} ({o.index(a) + 1 if a in o else '?'})" for a in atl_),
                             guven=None, belirsiz="", disarida="", kombinasyon=c["kombinasyon"], maliyet=c["maliyet_tl"],
-                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"V3 · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f} · {'oynanır' if c['oyna'] else 'oynanmaz (eşik %8,96)'}",
+                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"V3 · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f}".replace(".", ",") + f" · {'oynanır' if c['oyna'] else 'oynanmaz (eşik %8,96)'}",
                             kazanan=kaz, kazanan_kuponda=kuponda))
     return out
 
