@@ -460,21 +460,21 @@
     if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
     if (!d.data.some((r) => r.kosu)) { el.append(TP.el('div', 'tp-muted', 'Henüz sonucu kesinleşmiş V3 koşusu yok. İlk karşılaştırma V3\'ün ilk gününden sonraki sabah gelir.')); return; }
     const t = document.createElement('table'); const th = document.createElement('thead'); const hr = document.createElement('tr');
-    ['Sürüm', 'Birinci', 'İlk 2', 'İlk 3', 'Kazananın ort. sırası'].forEach((h) => hr.append(TP.el('th', null, h))); th.append(hr);
+    ['Sürüm', 'Birinci', 'İlk 2', 'İlk 3', 'Sıralama puanı'].forEach((h) => hr.append(TP.el('th', null, h))); th.append(hr);
     const tb = document.createElement('tbody');
     for (const r of d.data) {
       const tr = TP.el('tr', r.surum.toLowerCase() === TP.surum ? 'secili' : null);
       tr.append(TP.el('td', null, r.surum), TP.el('td', null, `${r.birinci} · ${yuzde(r.birinci, r.kosu)}`),
         TP.el('td', null, `${r.ilk2} · ${yuzde(r.ilk2, r.kosu)}`), TP.el('td', null, `${r.ilk3} · ${yuzde(r.ilk3, r.kosu)}`),
-        TP.el('td', null, TP.fmt(r.ort_sira)));
+        TP.el('td', null, r.siralama_puani != null ? '%' + TP.fmt(r.siralama_puani, 1) : '—'));
       tb.append(tr);
     }
     t.append(th, tb); el.append(t);
   });
   dash.draw('karne-altili', (el) => {
     const d = dash.data('v3_altili_karne'); const r = d.status === 'ok' && d.data && d.data[0];
-    el.textContent = r && r.kupon ? `V3 altılı: ${r.kupon} kupon sonuçlandı · oynanan ${r.oynanan} (tutan ${r.oynanan_tutan}, maliyet ${TP.fmt(r.maliyet, 0)} TL) · oynanmayan ${r.kupon - r.oynanan} · toplam tutan ${r.tutan}. İkramiye gösterilmez.`
-      : 'Aynı koşular, koşmayan atlar çıkarılmış. Birinci: sürümün ilk tercihi kazandı. V3 altılı karnesi sonuçlanan ilk kupondan sonra.';
+    el.textContent = r && r.kupon ? `Sıralama puanı: farklı bitiren bütün at çiftlerinden doğru sıralananların payı (rastgele ≈ %50). V3 altılı: ${r.kupon} kupon sonuçlandı · oynanan ${r.oynanan} (tutan ${r.oynanan_tutan}, maliyet ${TP.fmt(r.maliyet, 0)} TL) · oynanmayan ${r.kupon - r.oynanan} · toplam tutan ${r.tutan}. İkramiye gösterilmez.`
+      : 'Aynı koşular, koşmayan atlar çıkarılmış. Birinci: sürümün ilk tercihi kazandı. Sıralama puanı: farklı bitiren bütün at çiftlerinden doğru sıralananların payı (rastgele sıra ≈ %50). V3 altılı karnesi sonuçlanan ilk kupondan sonra.';
   });
 })();
 </script>

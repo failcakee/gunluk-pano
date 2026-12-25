@@ -233,7 +233,7 @@ if not os.environ.get("PANO_IC"):
 # --- Sürüm karnesi (25.12.2026): V3 gölgesinin başladığı günden bugüne, sonucu kesinleşmiş koşularda üç sürüm aynı
 # koşu kümesinde. Koşmayan atlar her sıralamadan çıkarılır. Yalnız sıra okunur; ganyan ve ödeme okunmaz.
 if not os.environ.get("PANO_IC"):
-    K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, sira_top=0) for v in ("V1", "V2", "V3")}
+    K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, cift_top=0.0, cift_kosu=0) for v in ("V1", "V2", "V3")}
     A3 = dict(kupon=0, oynanan=0, tutan=0, oynanan_tutan=0, maliyet=0.0)
     gunler_ = sorted(f[:10] for f in os.listdir(R) if f.endswith("-v3.json") and not f.endswith("-sinama.json"))
     for g_ in gunler_:
@@ -256,7 +256,13 @@ if not os.environ.get("PANO_IC"):
                 o = [a for a in o if a in sira_]
                 if kaz not in o: continue
                 p = o.index(kaz) + 1; e = K_[v]
-                e["kosu"] += 1; e["birinci"] += p == 1; e["ilk2"] += p <= 2; e["ilk3"] += p <= 3; e["sira_top"] += p
+                e["kosu"] += 1; e["birinci"] += p == 1; e["ilk2"] += p <= 2; e["ilk3"] += p <= 3
+                # Genel sıralama puanı: farklı bitirişli bütün at çiftlerinden doğru sıralananların payı (koşu eşit ağırlıklı).
+                ds = dc = 0
+                for i in range(len(o)):
+                    for j in range(i + 1, len(o)):
+                        if sira_[o[i]] != sira_[o[j]]: ds += 1; dc += sira_[o[i]] < sira_[o[j]]
+                if ds: e["cift_top"] += dc / ds; e["cift_kosu"] += 1
         kup = collections.defaultdict(list)
         for c in v3_kupon(g_, v3_, so): kup[c["kupon"]].append(c)
         for ays in kup.values():
@@ -264,7 +270,7 @@ if not os.environ.get("PANO_IC"):
             tut = all(a["kazanan_kuponda"] == "evet" for a in ays); oy = ays[0]["durum"] == "oynanır"
             A3["kupon"] += 1; A3["tutan"] += tut; A3["oynanan"] += oy; A3["oynanan_tutan"] += tut and oy
             A3["maliyet"] += ays[0]["maliyet"] if oy else 0
-    karne = [dict(e, ort_sira=round(e["sira_top"] / e["kosu"], 2) if e["kosu"] else None, baslangic=gunler_[0] if gunler_ else None,
+    karne = [dict(e, siralama_puani=round(100 * e["cift_top"] / e["cift_kosu"], 1) if e["cift_kosu"] else None, baslangic=gunler_[0] if gunler_ else None,
                   gun_sayisi=sum(1 for g_ in gunler_ if g_ < GUN and os.path.exists(os.path.join(KOK, "sonuclar", f"{g_}.sonuc.json"))))
              for e in K_.values()]
     meta_k = meta + [dict(label="Karne", value="V3 gölgesinin günleri (raporlar/<gün>-v3.json); V1 = puan.json eski sırası, V2 = kemal-v2 sırası, V3 = v3.json; sonuç sonuclar/<gün>.sonuc.json")]
