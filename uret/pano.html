@@ -561,7 +561,9 @@
   };
   document.querySelectorAll('#bb-sekmeler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.bbAc(b.dataset.bb)));
   document.querySelectorAll('#sekmeler .tp-tab[data-tab]').forEach((b) => b.addEventListener('click', () => TP.ac(b.dataset.tab)));
-  const h = (location.hash || '').slice(1);
+  // 26.12.2026 (Ömer): pano her açılışta Bugün · Özet ile başlar; adres çubuğundaki eski koşu bağlantısı yok sayılır.
+  const h = '';
+  try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   const dIlk = h === 'dun' ? ['dun'] : h.startsWith('d-') ? ['dunkosu', h.slice(2)] : null;
   if (dIlk) {
     TP.gun = 'dun'; TP.dsekme = dIlk[0]; if (dIlk[1]) TP.dkosu = dIlk[1]; tpGunGoster('dun');
