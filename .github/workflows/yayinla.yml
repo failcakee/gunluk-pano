@@ -43,6 +43,7 @@ jobs:
             '/raporlar/*-kemal-v2.json' '/raporlar/*-kemal-v2-gunici.json' \
             '/raporlar/*-v2-denetim.md' '/raporlar/*-kanit-etiket.csv' '/raporlar/*-program.csv' \
             '/raporlar/*-v3.json' \
+            '/raporlar/*-v3-sinama.json' \
             '/sonuclar/*.sonuc.json' \
             '/karne/kemal_karar.csv' '/karne/tolga_oneri.csv' '/karne/tolga.csv' \
             '/karne/altili_kupon.csv' '/karne/ganyan_tum.csv'

@@ -444,7 +444,7 @@
   const NOT = {
     v1: 'V1: eski genel puanlama sırası. Favori, sıralama ve puan V1\'in; güven, kanıt ve Tolga V2\'den. V1\'in altılı kuponu yok.',
     v2: 'V2: canlı sistem (GENEL PUANLAMA V2.0 + Kemal). Altılı kuponları Tolga\'nın.',
-    v3: 'V3: gölge (V2B + Karma + Liste, takı, cinsiyet). Favori, sıralama, kazanma % ve altılı V3\'ün; güven, kanıt ve Tolga V2\'den. Puan sütunu boş.',
+    v3: 'V3: gölge (V2B + Karma + Liste, takı, cinsiyet). Favori, sıralama, kazanma % ve altılı V3\'ün; güven, kanıt ve Tolga V2\'den. Puan sütunu boş. V3 25.12 akşamı başladı; ondan önceki koşulara canlı kaydı olmayanlar geriye dönük hesaplandı (aynı yöntem, yalnız o günden önceki veriyle).',
   };
   TP.surum = (() => { try { return localStorage.getItem(ANAHTAR) || 'v2'; } catch (e) { return 'v2'; } })();
   if (!NOT[TP.surum]) TP.surum = 'v2';

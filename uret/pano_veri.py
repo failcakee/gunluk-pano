@@ -106,8 +106,18 @@ altili = kuponlar(GUN)
 # --- Sürümler (25.12.2026, Ömer): V2 = yukarıdaki canlı sıra (Kemal V2). V1 = puan.json "eski" sırası.
 # V3 = raporlar/<gün>-v3.json (gölge; yarış öncesi kayıt). Güven, kanıt ve Tolga her sürümde V2'nindir.
 def v3_oku(gun_):
-    p = os.path.join(R, f"{gun_}-v3.json")
-    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    # 26.12.2026 (Ömer): canlı kaydı olmayan koşular ve altılılar <gün>-v3-sinama.json'dan (geriye dönük, aynı yöntem,
+    # yalnız o günden önceki veri) tamamlanır; bu kayıtlarda "geriye": True.
+    p = os.path.join(R, f"{gun_}-v3.json"); ps = os.path.join(R, f"{gun_}-v3-sinama.json")
+    d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    if os.path.exists(ps):
+        s_ = json.load(open(ps, encoding="utf-8"))
+        d.setdefault("races", {}); d.setdefault("altili", [])
+        for k, r in (s_.get("races") or {}).items():
+            if k not in d["races"]: d["races"][k] = dict(r, geriye=True)
+        var = {(a.get("hipodrom"), a.get("altili_no")) for a in d["altili"]}
+        d["altili"] += [dict(a, geriye=True) for a in (s_.get("altili") or []) if (a.get("hipodrom"), a.get("altili_no")) not in var]
+    return d
 
 
 V3 = v3_oku(GUN)
@@ -154,7 +164,7 @@ def v3_kupon(gun_, v3, sonuc=None):
             out.append(dict(tarih=gun_, kupon=f"{hk}-a{c['altili_no']}", hipodrom=c["hipodrom"], altili_no=c["altili_no"], ayak_no=i,
                             kosu=kid, kosu_no=kn, at_sayisi=len(atl_), atlar=" · ".join(f"{a} ({o.index(a) + 1 if a in o else '?'})" for a in atl_),
                             guven=None, belirsiz="", disarida="", kombinasyon=c["kombinasyon"], maliyet=c["maliyet_tl"],
-                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"V3 · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f}".replace(".", ",") + f" · {'oynanır' if c['oyna'] else 'oynanmaz (eşik %8,96)'}",
+                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"V3 · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f}".replace(".", ",") + f" · {'oynanır' if c['oyna'] else 'oynanmaz (eşik %8,96)'}" + (" · geriye dönük" if c.get("geriye") else ""),
                             kazanan=kaz, kazanan_kuponda=kuponda))
     return out
 
@@ -235,7 +245,7 @@ if not os.environ.get("PANO_IC"):
 if not os.environ.get("PANO_IC"):
     K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, cift_top=0.0, cift_kosu=0) for v in ("V1", "V2", "V3")}
     A3 = dict(kupon=0, oynanan=0, tutan=0, oynanan_tutan=0, maliyet=0.0)
-    gunler_ = sorted(f[:10] for f in os.listdir(R) if f.endswith("-v3.json") and not f.endswith("-sinama.json"))
+    gunler_ = sorted({f[:10] for f in os.listdir(R) if f.endswith("-v3.json")} | {f[:10] for f in os.listdir(R) if f.endswith("-v3-sinama.json") and f[:10] >= "2026-12-25"})
     for g_ in gunler_:
         sp = os.path.join(KOK, "sonuclar", f"{g_}.sonuc.json")
         if g_ >= GUN or not os.path.exists(sp): continue
@@ -273,7 +283,7 @@ if not os.environ.get("PANO_IC"):
     karne = [dict(e, siralama_puani=round(100 * e["cift_top"] / e["cift_kosu"], 1) if e["cift_kosu"] else None, baslangic=gunler_[0] if gunler_ else None,
                   gun_sayisi=sum(1 for g_ in gunler_ if g_ < GUN and os.path.exists(os.path.join(KOK, "sonuclar", f"{g_}.sonuc.json"))))
              for e in K_.values()]
-    meta_k = meta + [dict(label="Karne", value="V3 gölgesinin günleri (raporlar/<gün>-v3.json); V1 = puan.json eski sırası, V2 = kemal-v2 sırası, V3 = v3.json; sonuç sonuclar/<gün>.sonuc.json")]
+    meta_k = meta + [dict(label="Karne", value="V3 gölgesinin günleri (raporlar/<gün>-v3.json); V1 = puan.json eski sırası, V2 = kemal-v2 sırası, V3 = v3.json (eksik koşular v3-sinama.json, geriye dönük); sonuç sonuclar/<gün>.sonuc.json")]
     json.dump(dict(rows=karne, meta=meta_k), open(os.path.join(OUT, "surum_karne.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(dict(rows=[A3], meta=meta_k), open(os.path.join(OUT, "v3_altili_karne.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print("sürüm karnesi:", {e["surum"]: (e["kosu"], e["birinci"], e["ilk3"]) for e in karne}, "| V3 altılı:", A3)
