@@ -145,6 +145,22 @@
 .tp .tp-sonuc .tp-yer { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
 .tp .tp-sonuc .tp-yer.ok { color: var(--gold); font-weight: 700; }
 .tp .tp-surumler { margin-top: 2px; }
+/* 26.12.2026 (Ömer): açıklamalar "Notlar" düğmesinin arkasında; sayfa daha az kaydırılsın. */
+.tp:not(.tp-notlar-acik) .tp-note, .tp:not(.tp-notlar-acik) .tp-surum-not, .tp:not(.tp-notlar-acik) .tp-dots-leg { display: none; }
+.tp .tp-notlar-btn[aria-pressed="true"] { background: rgba(243, 235, 214, .16); color: var(--cream); }
+.tp .tp-kosular { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; margin-top: 0; }
+.tp .tp-kosular::-webkit-scrollbar { display: none; }
+.tp .tp-kosular[hidden], .tp .tp-kosular .tp-kbtn[hidden] { display: none; }
+.tp .tp-kosular .tp-kbtn { flex: 0 0 auto; flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 6px 10px; border-radius: 14px; }
+.tp .tp-kosular .tp-kbtn b { font-size: 13px; }
+.tp .tp-kosular .tp-kbtn span { font-size: 11px; }
+.tp .tp-karne { padding-top: 12px; padding-bottom: 12px; }
+.tp .tp-karne th, .tp .tp-karne td { padding: 4px 6px; font-size: 13px; white-space: nowrap; }
+.tp .tp-karne .tp-wrap { overflow-x: auto; }
+.tp .tp-karne h3 { margin-bottom: 4px; }
+.tp .tp-hero-num { font-size: clamp(28px, 6vw, 38px); }
+.tp .tp-hero-sub { font-size: 16px; }
+.tp .tp-hero .tp-dots { margin-top: 8px; gap: 8px; }
 .tp .tp-surum-not { font-size: 13px; margin: 6px 0 0; }
 .tp .tp-karne table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tp .tp-karne th, .tp .tp-karne td { padding: 6px 8px; text-align: right; border-bottom: 1px solid rgba(243, 235, 214, .12); }
@@ -163,6 +179,8 @@
     <button class="tp-tab" role="tab" data-surum="v1" aria-selected="false">V1</button>
     <button class="tp-tab" role="tab" data-surum="v2" aria-selected="true">V2</button>
     <button class="tp-tab" role="tab" data-surum="v3" aria-selected="false">V3</button>
+    <span class="tp-sep" aria-hidden="true"></span>
+    <button class="tp-tab tp-notlar-btn" type="button" id="notlar-btn" aria-pressed="false">Notlar</button>
   </nav>
   <p class="tp-muted tp-surum-not" id="surum-not">—</p>
   <div class="tp-card tp-karne" id="surum-karne" data-embeddable>
@@ -431,7 +449,7 @@
   TP.surum = (() => { try { return localStorage.getItem(ANAHTAR) || 'v2'; } catch (e) { return 'v2'; } })();
   if (!NOT[TP.surum]) TP.surum = 'v2';
   const isaretle = () => {
-    document.querySelectorAll('#surumler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.surum === TP.surum ? 'true' : 'false'));
+    document.querySelectorAll('#surumler .tp-tab[data-surum]').forEach((b) => b.setAttribute('aria-selected', b.dataset.surum === TP.surum ? 'true' : 'false'));
     const n = document.getElementById('surum-not'); if (n) n.textContent = NOT[TP.surum];
     document.querySelectorAll('.tp-kupon-sahip').forEach((e) => { e.textContent = TP.surum === 'v3' ? 'V3\'ün' : TP.surum === 'v1' ? 'V1\'in' : 'Tolga\'nın'; });
   };
@@ -448,9 +466,17 @@
     ['dun-altili-detay-kart', 'bugun-altili-detay-kart'].forEach((i) => { const c = document.getElementById(i); if (c) c.hidden = true; });
     if (TP.tum) dash._yukle(TP.tum); else isaretle();
   };
-  document.querySelectorAll('#surumler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.surumSec(b.dataset.surum)));
+  document.querySelectorAll('#surumler .tp-tab[data-surum]').forEach((b) => b.addEventListener('click', () => TP.surumSec(b.dataset.surum)));
+  const NOTLAR = 'tjk-pano-notlar';
+  const notlar = (acik) => {
+    const p = document.getElementById('pano'); if (p) p.classList.toggle('tp-notlar-acik', acik);
+    const b = document.getElementById('notlar-btn'); if (b) b.setAttribute('aria-pressed', acik ? 'true' : 'false');
+    try { localStorage.setItem(NOTLAR, acik ? '1' : '0'); } catch (e) {}
+  };
+  notlar((() => { try { return localStorage.getItem(NOTLAR) === '1'; } catch (e) { return false; } })());
+  document.getElementById('notlar-btn').addEventListener('click', () => notlar(!document.getElementById('pano').classList.contains('tp-notlar-acik')));
   isaretle();
-  const yuzde = (a, n) => n ? '%' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(100 * a / n) : '—';
+  const yuzde = (a, n) => n ? '%' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(100 * a / n) : '—';
   dash.draw('karne-alt', (el) => {
     const d = dash.data('surum_karne'); const r = d.status === 'ok' && d.data && d.data[0];
     el.textContent = r && r.baslangic ? `${r.baslangic.split('-').reverse().join('.')}'den · ${r.gun_sayisi} gün · ${r.kosu} koşu` : 'V3 gölgesi 26.12.2026 sabahı başlıyor';
@@ -460,12 +486,12 @@
     if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
     if (!d.data.some((r) => r.kosu)) { el.append(TP.el('div', 'tp-muted', 'Henüz sonucu kesinleşmiş V3 koşusu yok. İlk karşılaştırma V3\'ün ilk gününden sonraki sabah gelir.')); return; }
     const t = document.createElement('table'); const th = document.createElement('thead'); const hr = document.createElement('tr');
-    ['Sürüm', 'Birinci', 'İlk 2', 'İlk 3', 'Sıralama puanı'].forEach((h) => hr.append(TP.el('th', null, h))); th.append(hr);
+    ['', 'Birinci', 'İlk 2', 'İlk 3', 'Sıralama'].forEach((h) => hr.append(TP.el('th', null, h))); th.append(hr);
     const tb = document.createElement('tbody');
     for (const r of d.data) {
       const tr = TP.el('tr', r.surum.toLowerCase() === TP.surum ? 'secili' : null);
       tr.append(TP.el('td', null, r.surum), TP.el('td', null, `${r.birinci} · ${yuzde(r.birinci, r.kosu)}`),
-        TP.el('td', null, `${r.ilk2} · ${yuzde(r.ilk2, r.kosu)}`), TP.el('td', null, `${r.ilk3} · ${yuzde(r.ilk3, r.kosu)}`),
+        TP.el('td', null, yuzde(r.ilk2, r.kosu)), TP.el('td', null, yuzde(r.ilk3, r.kosu)),
         TP.el('td', null, r.siralama_puani != null ? '%' + TP.fmt(r.siralama_puani, 1) : '—'));
       tb.append(tr);
     }
@@ -629,7 +655,7 @@ dash.draw('kosu-listesi', (el) => {
     const b = TP.el('button', 'tp-kbtn' + (+r.guven >= 4 && !r.belirsiz ? ' tp-yuksek' : ''));
     b.dataset.kosu = r.kosu; b.dataset.hip = tpHip(r.kosu); b.hidden = b.dataset.hip !== hip;
     b.setAttribute('aria-current', r.kosu === TP.kosu ? 'true' : 'false');
-    b.append(TP.el('b', null, `${r.kosu_no}. Koşu`), TP.mark(TP.el('span', null, r.saat || '—'), 'kosular', 'saat', 'kosu=' + TP.enc(r.kosu)));
+    b.append(TP.el('b', null, `${r.kosu_no}.`), TP.mark(TP.el('span', null, r.saat || '—'), 'kosular', 'saat', 'kosu=' + TP.enc(r.kosu)));
     b.addEventListener('click', () => TP.ac('kosu', r.kosu));
     el.append(b);
   }
@@ -831,7 +857,7 @@ dash.draw('dun-kosu-listesi', (el) => {
     b.dataset.kosu = r.kosu; b.dataset.hip = tpHip(r.kosu); b.hidden = b.dataset.hip !== hip;
     b.setAttribute('aria-current', r.kosu === TP.dkosu ? 'true' : 'false');
     if (r.fav_sira === 1) b.title = 'Favorimiz kazandı';
-    b.append(TP.el('b', null, `${r.kosu_no}. Koşu`), TP.mark(TP.el('span', null, r.saat || '—'), 'dun', 'saat', 'kosu=' + TP.enc(r.kosu)));
+    b.append(TP.el('b', null, `${r.kosu_no}.`), TP.mark(TP.el('span', null, r.saat || '—'), 'dun', 'saat', 'kosu=' + TP.enc(r.kosu)));
     b.addEventListener('click', () => TP.dac('dunkosu', r.kosu));
     el.append(b);
   }
