@@ -162,6 +162,10 @@
 .tp .tp-sir-not { font-size: 13px; opacity: .85; margin-top: 6px; }
 .tp .tp-kbtn.tp-ayri b::after { content: " ◆"; color: var(--gold); font-size: 9px; vertical-align: 2px; }
 .tp .tp-ayri-isaret { color: var(--gold); font-size: 10px; margin-left: 4px; }
+.tp td.tp-nw { white-space: nowrap; }
+.tp .tp-dar-sonuc { display: none; font-size: 12px; opacity: .8; margin-top: 2px; }
+.tp .tp-dar-sonuc.ok { color: var(--gold); opacity: 1; }
+@media (max-width: 600px) { .tp .tp-dar-sonuc { display: block; } }
 .tp .tp-grafik svg { width: 100%; height: auto; display: block; margin-top: 10px; }
 .tp .tp-grafik-leg { display: flex; gap: 14px; font-size: 12px; margin-top: 4px; opacity: .9; }
 .tp .tp-grafik-leg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 5px; }
@@ -172,7 +176,18 @@
   .tp #ozet .tp-grid h3 { font-size: 10px; letter-spacing: .04em; }
   .tp #ozet .tp-grid .tp-big { font-size: 26px; }
   .tp #ozet .tp-grid .tp-small { display: none; }
-  .tp #ozet #kart-denetim .tp-big { font-size: 17px; padding-top: 6px; }
+  .tp #ozet #kart-denetim, .tp #hero { display: none; }
+  .tp #ozet .tp-grid .tp-card.tp-sifir { display: none; }
+  .tp #ozet .tp-grid:not(:has(.tp-card:not(.tp-sifir):not(#kart-denetim))) { display: none; }
+  .tp .tp-tabs { padding: 4px; gap: 2px; }
+  .tp .tp-tab { padding: 6px 11px; font-size: 13px; }
+  .tp .tp-gunler .tp-tab { font-size: 13px; padding: 6px 13px; }
+  .tp .tp-title { font-size: 22px; }
+  .tp #ozet-cumle { font-size: 14px; margin: 8px 0 10px; }
+  .tp .tp-siradaki { padding: 12px 14px; }
+  .tp .tp-sir-bas b { font-size: 19px; }
+  .tp #ozet-tablo { padding: 10px 8px; }
+  .tp #ozet-tablo th, .tp #ozet-tablo td { padding: 7px 6px; font-size: 14px; }
   .tp #kosu-atlar .tp-iz { width: 36px; flex-basis: 36px; overflow: hidden; }
   .tp #kosu-atlar .tp-iz i { max-width: 36px; }
   .tp #kosu-atlar th, .tp #kosu-atlar td { padding-left: 6px; padding-right: 6px; }
@@ -262,6 +277,7 @@
       <div class="tp-card" id="kart-bahis" data-embeddable>
         <h3>Tolga'nın bahisleri</h3>
         <div class="tp-big dash-skeleton" data-draw="k-bahis" data-source="gun" data-field="bahis_sayisi" data-row="0">—</div>
+        <span data-draw="k-bahis-kart" data-source="gun" hidden></span>
         <div class="tp-small tp-muted">toplam <span data-draw="k-yatirilan" data-source="gun" data-field="yatirilan" data-row="0">—</span> TL yatırıldı</div>
       </div>
       <div class="tp-card" id="kart-denetim" data-embeddable>
@@ -277,9 +293,9 @@
         <table class="tp-table" data-source="kosular" data-row-key="kosu">
           <thead><tr>
             <th data-field="etiket">Koşu</th><th data-field="saat">Saat</th><th data-field="favori">Favori</th>
-            <th data-field="ikinci">2. şans</th><th data-field="ucuncu">3. aday</th>
-            <th data-field="guven" class="n">Güven</th><th data-field="kanit">Kanıt</th><th data-field="tolga_oneri">Tolga</th>
-            <th data-field="sonuc_kazanan">Kazanan</th>
+            <th data-field="ikinci" class="tp-genis">2. şans</th><th data-field="ucuncu" class="tp-genis">3. aday</th>
+            <th data-field="guven" class="n tp-genis">Güven</th><th data-field="kanit" class="tp-genis">Kanıt</th><th data-field="tolga_oneri" class="tp-genis">Tolga</th>
+            <th data-field="sonuc_kazanan" class="tp-genis">Kazanan</th>
           </tr></thead>
           <tbody data-draw="ozet-satirlar"></tbody>
         </table>
@@ -531,7 +547,7 @@
     const rows = d.data.slice().sort((a, b) => (dakika(a.saat) ?? 9999) - (dakika(b.saat) ?? 9999));
     const tarihYaz = (t) => t.split('-').reverse().slice(0, 2).join('.');
     let r = null, ust = '';
-    if (gun < simdi.tarih) { el.append(TP.el('div', 'tp-muted', `Bugünün verisi henüz gelmedi; gösterilen gün ${tarihYaz(gun)}.`)); }
+    if (gun < simdi.tarih) { el.append(TP.el('div', 'tp-muted tp-small', `${tarihYaz(gun)} gösteriliyor; bugünün programı sabah gelir.`)); }
     else if (gun > simdi.tarih) { r = rows[0]; ust = `${tarihYaz(gun)} · ilk koşu`; }
     else { r = rows.find((x) => (dakika(x.saat) ?? -1) >= simdi.dk); if (r) ust = sure(dakika(r.saat) - simdi.dk); }
     if (r) {
@@ -718,6 +734,8 @@ tpText('tarih', 'gun', 'tarih', (t) => { const [y, m, g] = String(t).split('-');
 tpText('k-kosu', 'gun', 'kosu_sayisi', (x) => TP.fmt(x, 0));
 tpText('k-hip', 'gun', 'hipodromlar');
 tpText('k-bahis', 'gun', 'bahis_sayisi', (x) => TP.fmt(x, 0));
+// 28.12.2026: değeri 0 olan kart telefonda gizlenir (tp-sifir).
+dash.draw('k-bahis-kart', (el) => { const d = dash.data('gun'); el.closest('.tp-card').classList.toggle('tp-sifir', d.status === 'ok' && !+(d.data[0] || {}).bahis_sayisi); });
 tpText('k-yatirilan', 'gun', 'yatirilan', (x) => TP.fmt(x, 0));
 tpText('k-denetim', 'gun', 'durum');
 tpText('k-denetim-satir', 'gun', 'denetim');
@@ -733,6 +751,7 @@ dash.draw('k-guvenli', (el) => {
   const d = dash.data('guvenli_sayisi');
   if (d.status !== 'loading') el.classList.remove('dash-skeleton');
   el.textContent = d.status === 'ok' && d.data != null ? TP.fmt(d.data, 0) : '—';
+  el.closest('.tp-card').classList.toggle('tp-sifir', d.status === 'ok' && !+d.data);
 });
 
 dash.draw('ozet-cumle', (el) => {
@@ -799,9 +818,12 @@ dash.draw('ozet-satirlar', (tb) => {
     const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
     tr.addEventListener('click', () => TP.ac('kosu', r.kosu));
     const g = r.guven == null ? '—' : TP.fmt(r.guven, 0) + (r.belirsiz ? ' · belirsiz' : '');
-    for (const [v, c] of [[r.etiket], [r.saat], [r.favori], [r.ikinci], [r.ucuncu], [g, 'n'], [r.kanit || '—'], [r.tolga_oneri ? `${r.tolga_oneri}${r.kasadan === 'evet' ? ' (kasadan)' : ''}` : '—']]) tr.append(TP.el('td', c || null, v ?? '—'));
+    for (const [v, c] of [[r.etiket, 'tp-nw'], [r.saat], [r.favori], [r.ikinci, 'tp-genis'], [r.ucuncu, 'tp-genis'], [g, 'n tp-genis'], [r.kanit || '—', 'tp-genis'], [r.tolga_oneri ? `${r.tolga_oneri}${r.kasadan === 'evet' ? ' (kasadan)' : ''}` : '—', 'tp-genis']]) tr.append(TP.el('td', c || null, v ?? '—'));
     if (r.ayrisma) tr.children[2].append(TP.el('span', 'tp-ayri-isaret', '◆'));
-    const kz = TP.el('td', null, r.sonuc_kazanan ? r.sonuc_kazanan + (r.sonuc_bizim ? ` (bizim ${r.sonuc_bizim}.)` : '') : '—');
+    // Telefonda Kazanan sütunu gizli: sonuç favorinin altına kısa satır olarak yazılır.
+    if (r.sonuc_kazanan) tr.children[2].append(TP.el('div', 'tp-dar-sonuc' + (r.sonuc_fav_sira === 1 ? ' ok' : ''),
+      r.sonuc_fav_sira === 1 ? '✓ kazandı' : `→ ${r.sonuc_kazanan}${r.sonuc_bizim ? ` (bizim ${r.sonuc_bizim}.)` : ''}`));
+    const kz = TP.el('td', 'tp-genis', r.sonuc_kazanan ? r.sonuc_kazanan + (r.sonuc_bizim ? ` (bizim ${r.sonuc_bizim}.)` : '') : '—');
     if (r.sonuc_fav_sira === 1) kz.style.color = 'var(--gold)';
     tr.append(kz);
     return tr;
