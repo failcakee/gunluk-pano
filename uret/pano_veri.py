@@ -110,6 +110,12 @@ def v3_oku(gun_):
     # yalnız o günden önceki veri) tamamlanır; bu kayıtlarda "geriye": True.
     p = os.path.join(R, f"{gun_}-v3.json"); ps = os.path.join(R, f"{gun_}-v3-sinama.json")
     d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    # 27.12.2026 (Ömer): sayfa okuma hatasıyla at adı bozuk ("AD | kilo | derece") kaydedilen canlı koşular ve onlara
+    # dayanan altılılar atılır; yerlerine geriye dönük kayıt geçer.
+    bozuk = {k for k, r in (d.get("races") or {}).items() if any("|" in a for a in r.get("order", []))}
+    if bozuk:
+        d["races"] = {k: r for k, r in d["races"].items() if k not in bozuk}
+        d["altili"] = [a for a in d.get("altili", []) if not any(f"{anahtar(a['hipodrom'])}-{n}" in bozuk for n in a.get("kosular", []))]
     if os.path.exists(ps):
         s_ = json.load(open(ps, encoding="utf-8"))
         d.setdefault("races", {}); d.setdefault("altili", [])

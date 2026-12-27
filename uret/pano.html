@@ -908,7 +908,7 @@ TP.kuponAc = (k) => {
 dash.draw('dun-altili-ozet', (el) => {
   const d = dash.data('dun_kuponlar'); el.replaceChildren();
   if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
-  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', 'Dün altılı kuponu kurulmadı.')); return; }
+  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', TP.surum === 'v1' ? 'V1\'in kendi altılı kuponu yok; Tolga\'nın kuponları V2\'de, V3\'ün kuponları V3\'te.' : 'Dün altılı kuponu kurulmadı.')); return; }
   for (const k of d.data) {
     const c = TP.el('button', 'tp-kupon'); c.type = 'button'; c.dataset.kupon = k.kupon;
     c.setAttribute('aria-pressed', TP.kupon === k.kupon ? 'true' : 'false');
@@ -976,7 +976,7 @@ TP.bkuponAc = (k) => {
 dash.draw('bugun-altili-ozet', (el) => {
   const d = dash.data('bugun_kuponlar'), K = dash.data('kosular'); el.replaceChildren();
   if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
-  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', 'Bugün altılı kuponu kurulmadı.')); return; }
+  if (!d.data.length) { el.append(TP.el('div', 'tp-muted', TP.surum === 'v1' ? 'V1\'in kendi altılı kuponu yok; Tolga\'nın kuponları V2\'de, V3\'ün kuponları V3\'te.' : 'Bugün altılı kuponu kurulmadı.')); return; }
   for (const k of d.data) {
     const c = TP.el('button', 'tp-kupon'); c.type = 'button'; c.dataset.kupon = k.kupon;
     c.setAttribute('aria-pressed', TP.bkupon === k.kupon ? 'true' : 'false');
