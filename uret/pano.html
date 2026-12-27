@@ -151,6 +151,32 @@
 .tp:not(.tp-notlar-acik) .tp-surum-not, .tp:not(.tp-notlar-acik) #surum-karne, .tp:not(.tp-notlar-acik) #sabah-rapor { display: none; }
 .tp.tp-notlar-acik #gunler, .tp.tp-notlar-acik #bugun-alan, .tp.tp-notlar-acik #dun-alan { display: none !important; }
 .tp .tp-rapor-satir { margin: 0 0 10px; line-height: 1.45; }
+/* 28.12.2026: sıradaki koşu, gün içi sonuç, V2–V3 ayrışma, karne grafiği, telefonda sade at tablosu */
+.tp .tp-siradaki { cursor: pointer; margin-bottom: var(--cds-gap-md); }
+.tp .tp-sir-bas { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tp .tp-sir-bas b { font-size: 22px; color: var(--cream); }
+.tp .tp-sir-kalan { color: var(--gold); font-weight: 700; }
+.tp .tp-sir-uc { margin: 10px 0 4px; display: grid; gap: 4px; }
+.tp .tp-sir-uc div { display: flex; gap: 8px; align-items: baseline; }
+.tp .tp-sir-uc div:first-child b { color: var(--gold); font-size: 18px; }
+.tp .tp-sir-not { font-size: 13px; opacity: .85; margin-top: 6px; }
+.tp .tp-kbtn.tp-ayri b::after { content: " ◆"; color: var(--gold); font-size: 9px; vertical-align: 2px; }
+.tp .tp-ayri-isaret { color: var(--gold); font-size: 10px; margin-left: 4px; }
+.tp .tp-grafik svg { width: 100%; height: auto; display: block; margin-top: 10px; }
+.tp .tp-grafik-leg { display: flex; gap: 14px; font-size: 12px; margin-top: 4px; opacity: .9; }
+.tp .tp-grafik-leg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 5px; }
+@media (max-width: 600px) {
+  .tp .tp-genis { display: none; }
+  .tp #ozet .tp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tp #ozet .tp-grid .tp-card { padding: 10px 12px; }
+  .tp #ozet .tp-grid h3 { font-size: 10px; letter-spacing: .04em; }
+  .tp #ozet .tp-grid .tp-big { font-size: 26px; }
+  .tp #ozet .tp-grid .tp-small { display: none; }
+  .tp #ozet #kart-denetim .tp-big { font-size: 17px; padding-top: 6px; }
+  .tp #kosu-atlar .tp-iz { width: 36px; flex-basis: 36px; overflow: hidden; }
+  .tp #kosu-atlar .tp-iz i { max-width: 36px; }
+  .tp #kosu-atlar th, .tp #kosu-atlar td { padding-left: 6px; padding-right: 6px; }
+}
 .tp .tp-rapor-satir b { color: var(--cream); }
 .tp .tp-rapor-uyari { border-left: 3px solid var(--gold, #c9a54a); padding-left: 8px; }
 .tp .tp-notlar-btn[aria-pressed="true"] { background: rgba(243, 235, 214, .16); color: var(--cream); }
@@ -192,6 +218,7 @@
   <div class="tp-card tp-karne" id="surum-karne" data-embeddable>
     <h3>Sürüm karnesi · <span data-draw="karne-alt" data-source="surum_karne">—</span></h3>
     <div class="tp-wrap" data-draw="karne-tablo" data-source="surum_karne"></div>
+    <div class="tp-grafik" data-draw="karne-grafik" data-source="karne_gunluk"></div>
     <p class="tp-note" data-draw="karne-altili" data-source="v3_altili_karne">—</p>
   </div>
   <div class="tp-card" id="sabah-rapor">
@@ -222,12 +249,11 @@
   </nav>
 
   <section id="ozet" role="tabpanel">
+    <div class="tp-card tp-siradaki" id="siradaki" data-embeddable>
+      <h3>Sıradaki koşu</h3>
+      <div data-draw="siradaki" data-source="kosular">—</div>
+    </div>
     <div class="tp-grid">
-      <div class="tp-card" id="kart-kosu" data-embeddable>
-        <h3>Koşu</h3>
-        <div class="tp-big dash-skeleton" data-draw="k-kosu" data-source="gun" data-field="kosu_sayisi" data-row="0">—</div>
-        <div class="tp-small tp-muted" data-draw="k-hip" data-source="gun" data-field="hipodromlar" data-row="0">—</div>
-      </div>
       <div class="tp-card" id="kart-guvenli" data-embeddable>
         <h3>Güveni 4–5 koşu</h3>
         <div class="tp-big dash-skeleton" data-draw="k-guvenli" data-source="guvenli_sayisi">—</div>
@@ -253,6 +279,7 @@
             <th data-field="etiket">Koşu</th><th data-field="saat">Saat</th><th data-field="favori">Favori</th>
             <th data-field="ikinci">2. şans</th><th data-field="ucuncu">3. aday</th>
             <th data-field="guven" class="n">Güven</th><th data-field="kanit">Kanıt</th><th data-field="tolga_oneri">Tolga</th>
+            <th data-field="sonuc_kazanan">Kazanan</th>
           </tr></thead>
           <tbody data-draw="ozet-satirlar"></tbody>
         </table>
@@ -326,9 +353,10 @@
       <div class="tp-wrap">
         <table class="tp-table" data-source="atlar" data-row-key="kosu,at">
           <thead><tr>
-            <th data-field="sira" class="n">Sıra</th><th data-field="at">At</th><th data-field="puan" class="n">Puan</th>
-            <th data-field="kazanma" class="n">Kazanma %</th><th data-field="ilk3" class="n">İlk 3 %</th>
-            <th data-field="etken" class="n">Etken</th><th data-field="v1_sira" class="n">V1 sıra</th><th data-field="gunici_sira" class="n">Gün içi sıra</th>
+            <th data-field="sira" class="n">Sıra</th><th data-field="at">At</th><th data-field="puan" class="n tp-genis">Puan</th>
+            <th data-field="kazanma" class="n">Kazanma %</th><th data-field="ilk3" class="n tp-genis">İlk 3 %</th>
+            <th data-field="etken" class="n tp-genis">Etken</th><th data-field="v1_sira" class="n tp-genis">V1 sıra</th><th data-field="gunici_sira" class="n tp-genis">Gün içi sıra</th>
+            <th data-field="gercek_sira" class="n">Sonuç</th>
           </tr></thead>
           <tbody data-draw="at-satirlar"></tbody>
         </table>
@@ -488,6 +516,72 @@
   notlar(false);   // açılış her zaman Bugün · Özet
   document.getElementById('notlar-btn').addEventListener('click', () => { notlar(!document.getElementById('pano').classList.contains('tp-notlar-acik')); window.scrollTo(0, 0); });
   document.querySelectorAll('#surumler .tp-tab[data-surum]').forEach((b) => b.addEventListener('click', () => notlar(false)));
+  // Sıradaki koşu (İstanbul saatine göre; her dakika tazelenir).
+  const istSimdi = () => {
+    const o = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach((x) => { o[x.type] = x.value; });
+    return { tarih: `${o.year}-${o.month}-${o.day}`, dk: +o.hour * 60 + +o.minute };
+  };
+  const dakika = (s) => { const m = String(s || '').match(/(\d{1,2})[.:](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  const sure = (n) => n < 1 ? 'başlıyor' : n < 60 ? `${n} dk sonra` : `${Math.floor(n / 60)} sa ${n % 60} dk sonra`;
+  const siradaki = (el) => {
+    const d = dash.data('kosular'), g = dash.data('gun'); el.replaceChildren();
+    if (d.status !== 'ok' || g.status !== 'ok' || !g.data.length) { el.textContent = d.status === 'loading' ? '' : '—'; return; }
+    const gun = g.data[0].tarih, simdi = istSimdi();
+    const rows = d.data.slice().sort((a, b) => (dakika(a.saat) ?? 9999) - (dakika(b.saat) ?? 9999));
+    const tarihYaz = (t) => t.split('-').reverse().slice(0, 2).join('.');
+    let r = null, ust = '';
+    if (gun < simdi.tarih) { el.append(TP.el('div', 'tp-muted', `Bugünün verisi henüz gelmedi; gösterilen gün ${tarihYaz(gun)}.`)); }
+    else if (gun > simdi.tarih) { r = rows[0]; ust = `${tarihYaz(gun)} · ilk koşu`; }
+    else { r = rows.find((x) => (dakika(x.saat) ?? -1) >= simdi.dk); if (r) ust = sure(dakika(r.saat) - simdi.dk); }
+    if (r) {
+      const bas = TP.el('div', 'tp-sir-bas'); bas.append(TP.el('b', null, r.etiket), TP.el('span', null, r.saat || ''), TP.el('span', 'tp-sir-kalan', ust));
+      const uc = TP.el('div', 'tp-sir-uc');
+      [r.favori, r.ikinci, r.ucuncu].forEach((a, i) => { const x = document.createElement('div'); x.append(TP.el('span', 'tp-muted', (i + 1) + '.'), TP.el('b', null, a || '—')); uc.append(x); });
+      el.append(bas, uc);
+      if (r.ayrisma) el.append(TP.el('div', 'tp-sir-not', `◆ ${TP.surum === 'v3' ? 'V2' : 'V3'}'ün favorisi farklı: ${TP.surum === 'v3' ? r.v2_favori : r.v3_favori}`.replace("V2'ün", "V2'nin")));
+      el.closest('.tp-siradaki').onclick = () => TP.ac('kosu', r.kosu);
+    } else if (gun === simdi.tarih) {
+      el.append(TP.el('div', null, 'Bugünün koşuları bitti.'));
+      el.closest('.tp-siradaki').onclick = null;
+    }
+    const biten = d.data.filter((x) => x.sonuc_kazanan);
+    if (biten.length) {
+      const son = biten.sort((a, b) => (dakika(b.saat) ?? 0) - (dakika(a.saat) ?? 0))[0];
+      const tut = biten.filter((x) => x.sonuc_fav_sira === 1).length;
+      el.append(TP.el('div', 'tp-sir-not', `Son sonuç: ${son.etiket} · kazanan ${son.sonuc_kazanan}${son.sonuc_bizim ? ` (bizim ${son.sonuc_bizim}.)` : ''} · bugün favori ${tut}/${biten.length} kazandı`));
+    }
+  };
+  dash.draw('siradaki', siradaki);
+  setInterval(() => { const el = document.querySelector('[data-draw="siradaki"]'); if (el) siradaki(el); }, 60000);
+
+  // Sürüm karnesi grafiği: gün sonu birikimli birincilik yüzdesi.
+  dash.draw('karne-grafik', (el) => {
+    const d = dash.data('karne_gunluk'); el.replaceChildren();
+    if (d.status !== 'ok' || !d.data || d.data.length < 2) { if (d.status === 'ok') el.append(TP.el('div', 'tp-muted tp-small', 'Grafik en az iki günlük sonuçla çizilir.')); return; }
+    const R_ = d.data, V = ['V1', 'V2', 'V3'], RENK = { V1: '#8FB3A2', V2: '#F3EBD6', V3: '#F2C94C' };
+    const vals = R_.flatMap((x) => V.map((v) => x[v])).filter((x) => x != null);
+    let lo = Math.floor(Math.min(...vals) / 5) * 5 - 5, hi = Math.ceil(Math.max(...vals) / 5) * 5 + 5; lo = Math.max(0, lo); hi = Math.min(100, hi);
+    const W = 320, H = 130, L = 30, Rr = 8, T = 8, B = 20;
+    const x = (i) => L + (W - L - Rr) * (R_.length === 1 ? 0.5 : i / (R_.length - 1)), y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Sürümlerin gün sonu birikimli birincilik yüzdesi');
+    const ek = (tag, at, txt) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; svg.append(e); return e; };
+    [lo, (lo + hi) / 2, hi].forEach((v) => { ek('line', { x1: L, x2: W - Rr, y1: y(v), y2: y(v), stroke: 'rgba(243,235,214,.12)' }); ek('text', { x: L - 4, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: 'rgba(243,235,214,.6)' }, '%' + Math.round(v)); });
+    const tY = (t) => t.split('-').reverse().slice(0, 2).join('.');
+    ek('text', { x: x(0), y: H - 5, 'font-size': 9, fill: 'rgba(243,235,214,.6)', 'text-anchor': 'start' }, tY(R_[0].gun));
+    ek('text', { x: x(R_.length - 1), y: H - 5, 'font-size': 9, fill: 'rgba(243,235,214,.6)', 'text-anchor': 'end' }, tY(R_[R_.length - 1].gun));
+    for (const v of V) {
+      const pts = R_.map((r, i) => r[v] == null ? null : [x(i), y(r[v])]).filter(Boolean);
+      const kalin = v.toLowerCase() === TP.surum;
+      ek('polyline', { points: pts.map((p) => p.join(',')).join(' '), fill: 'none', stroke: RENK[v], 'stroke-width': kalin ? 3 : 1.6, 'stroke-linejoin': 'round', opacity: kalin ? 1 : .75 });
+      pts.forEach((p) => ek('circle', { cx: p[0], cy: p[1], r: kalin ? 3 : 2, fill: RENK[v] }));
+    }
+    const leg = TP.el('div', 'tp-grafik-leg');
+    for (const v of V) { const s_ = TP.el('span', null); const i = document.createElement('i'); i.style.background = RENK[v]; s_.append(i, document.createTextNode(`${v} %${TP.fmt(R_[R_.length - 1][v], 0)}`)); leg.append(s_); }
+    el.append(svg, leg, TP.el('div', 'tp-muted tp-small', `Gün sonu birikimli birincilik · ${R_[R_.length - 1].kosu} koşu`));
+  });
+
   dash.draw('rapor-baslik', (el) => {
     const d = dash.data('rapor'); const r = d.status === 'ok' && d.data && d.data.find((x) => x.tur === 'baslik');
     el.textContent = r ? r.metin : 'Sabah raporu';
@@ -683,7 +777,7 @@ dash.draw('kosu-listesi', (el) => {
   if (d.status !== 'ok') return;
   const hip = tpHip(TP.kosu);
   for (const r of tpSirali(d.data)) {
-    const b = TP.el('button', 'tp-kbtn' + (+r.guven >= 4 && !r.belirsiz ? ' tp-yuksek' : ''));
+    const b = TP.el('button', 'tp-kbtn' + (+r.guven >= 4 && !r.belirsiz ? ' tp-yuksek' : '') + (r.sonuc_fav_sira === 1 ? ' tp-tuttu' : '') + (r.ayrisma ? ' tp-ayri' : ''));
     b.dataset.kosu = r.kosu; b.dataset.hip = tpHip(r.kosu); b.hidden = b.dataset.hip !== hip;
     b.setAttribute('aria-current', r.kosu === TP.kosu ? 'true' : 'false');
     b.append(TP.el('b', null, `${r.kosu_no}.`), TP.mark(TP.el('span', null, r.saat || '—'), 'kosular', 'saat', 'kosu=' + TP.enc(r.kosu)));
@@ -699,13 +793,17 @@ const tpErr = (tb, d, cols) => {
 };
 
 dash.draw('ozet-satirlar', (tb) => {
-  const d = dash.data('kosular'); if (tpErr(tb, d, 8)) return;
+  const d = dash.data('kosular'); if (tpErr(tb, d, 9)) return;
   const rows = tpSehir(d.data);
   tb.replaceChildren(...rows.map((r) => {
     const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
     tr.addEventListener('click', () => TP.ac('kosu', r.kosu));
     const g = r.guven == null ? '—' : TP.fmt(r.guven, 0) + (r.belirsiz ? ' · belirsiz' : '');
     for (const [v, c] of [[r.etiket], [r.saat], [r.favori], [r.ikinci], [r.ucuncu], [g, 'n'], [r.kanit || '—'], [r.tolga_oneri ? `${r.tolga_oneri}${r.kasadan === 'evet' ? ' (kasadan)' : ''}` : '—']]) tr.append(TP.el('td', c || null, v ?? '—'));
+    if (r.ayrisma) tr.children[2].append(TP.el('span', 'tp-ayri-isaret', '◆'));
+    const kz = TP.el('td', null, r.sonuc_kazanan ? r.sonuc_kazanan + (r.sonuc_bizim ? ` (bizim ${r.sonuc_bizim}.)` : '') : '—');
+    if (r.sonuc_fav_sira === 1) kz.style.color = 'var(--gold)';
+    tr.append(kz);
     return tr;
   }));
 });
@@ -757,6 +855,8 @@ dash.draw('kosu-kemal', (el) => {
   add('Puan farkı', TP.mark(TP.el('span', null, TP.fmt(r.puan_farki)), 'kosular', 'puan_farki', w));
   add('Kanıt', TP.mark(TP.el('span', null, r.kanit || '—'), 'kosular', 'kanit', w));
   add('Veri güvenilirliği G', TP.mark(TP.el('span', null, TP.fmt(r.G)), 'kosular', 'G', w));
+  if (r.sonuc_kazanan) add('Kazanan', TP.el('b', null, r.sonuc_kazanan + (r.sonuc_bizim ? ` · bizim ${r.sonuc_bizim}.` : ' · ilk 3\'ümüzde değil')));
+  if (r.ayrisma) add(TP.surum === 'v3' ? 'V2\'nin favorisi' : 'V3\'ün favorisi', TP.el('span', null, (TP.surum === 'v3' ? r.v2_favori : r.v3_favori) + ' ◆'));
   if (r.belirsiz) add('Belirsiz', TP.mark(TP.el('span', 'tp-err', r.belirsiz), 'kosular', 'belirsiz', w));
   if (r.belirsizlikler) add('Belirsizlikler', TP.el('span', 'tp-small', r.belirsizlikler));
   el.append(pick, document.createElement('br'), kv);
@@ -788,7 +888,7 @@ dash.draw('kosu-tolga', (el) => {
 });
 
 dash.draw('at-satirlar', (tb) => {
-  const d = dash.data('atlar'); if (tpErr(tb, d, 8)) return;
+  const d = dash.data('atlar'); if (tpErr(tb, d, 9)) return;
   const rows = d.data.filter((r) => r.kosu === TP.kosu).sort((a, b) => a.sira - b.sira);
   const mx = Math.max(1, ...rows.map((r) => +r.kazanma || 0));
   tb.replaceChildren(...rows.map((r) => {
@@ -798,8 +898,9 @@ dash.draw('at-satirlar', (tb) => {
     i.style.width = Math.max(2, Math.round(60 * (+r.kazanma || 0) / mx)) + 'px';
     const iz = TP.el('span', 'tp-iz'); iz.append(i);
     bar.append(iz, TP.el('span', 'tp-yuzde', TP.fmt(r.kazanma, 1))); kz.append(bar);
-    tr.append(TP.el('td', 'n', TP.fmt(r.sira, 0)), TP.el('td', null, r.at), TP.el('td', 'n', TP.fmt(r.puan)), kz, TP.el('td', 'n', TP.fmt(r.ilk3, 1)),
-      TP.el('td', 'n', TP.fmt(r.etken, 0)), TP.el('td', 'n', TP.fmt(r.v1_sira, 0)), TP.el('td', 'n', r.kosmaz ? 'koşmaz' : TP.fmt(r.gunici_sira, 0)));
+    const gs = TP.el('td', 'n', r.gercek_sira == null ? '—' : r.gercek_sira + '.'); if (r.gercek_sira === 1) gs.style.color = 'var(--gold)';
+    tr.append(TP.el('td', 'n', TP.fmt(r.sira, 0)), TP.el('td', null, r.at), TP.el('td', 'n tp-genis', TP.fmt(r.puan)), kz, TP.el('td', 'n tp-genis', TP.fmt(r.ilk3, 1)),
+      TP.el('td', 'n tp-genis', TP.fmt(r.etken, 0)), TP.el('td', 'n tp-genis', TP.fmt(r.v1_sira, 0)), TP.el('td', 'n tp-genis', r.kosmaz ? 'koşmaz' : TP.fmt(r.gunici_sira, 0)), gs);
     return tr;
   }));
 });

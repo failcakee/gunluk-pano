@@ -177,6 +177,51 @@ def v3_kupon(gun_, v3, sonuc=None):
 
 kos_v1, atl_v1 = surum_uret(kosular, atlar, "v1", V3)
 kos_v3, atl_v3 = surum_uret(kosular, atlar, "v3", V3)
+
+# 28.12.2026 (Ömer): V2 ile V3'ün favorisinin ayrıştığı koşular her sürümde işaretlenir.
+_f2 = {k["kosu"]: k.get("favori") for k in kosular}
+_f3 = {k["kosu"]: k.get("favori") for k in kos_v3 if not k.get("surum_yok")}
+for _rows in (kosular, kos_v1, kos_v3):
+    for k in _rows:
+        a2, a3 = _f2.get(k["kosu"]), _f3.get(k["kosu"])
+        k.update(v2_favori=a2, v3_favori=a3, ayrisma="evet" if a2 and a3 and a2 != a3 else "")
+
+
+# 28.12.2026 (Ömer): gün içinde gelen sonuçlar. veri/<gün>/sonuc/ yenibeygir sonuç sayfalarından YALNIZ bitiş sırası okunur
+# (sonuc_isle.py'nin okumasının sadeleştirilmiş hali; ganyan, derece ve ödeme okunmaz). Karne ertesi sabah sonuc_isle.py ile yazılır.
+def _ad_key(x): return re.sub(r"\s+", "", (x or "").upper().replace("İ", "I"))
+
+
+def bugun_sonuc(gun_, atlar_):
+    y_, a_, g_ = gun_.split("-"); out = {}
+    adlar_k = collections.defaultdict(list)
+    for a in atlar_: adlar_k[a["kosu"]].append(a["at"])
+    for kid, adlar in adlar_k.items():
+        hip, n = kid.rsplit("-", 1)
+        p = os.path.join(KOK, "veri", gun_, "sonuc", f"yenibeygir.com_{g_}-{a_}-{y_}_{hip}_{n}_sonuclar.txt")
+        if not os.path.exists(p): continue
+        sira = {}
+        ad_s = sorted(adlar, key=len, reverse=True)
+        for satir in open(p, encoding="utf-8").read().splitlines():
+            c = [x.strip() for x in satir.split("|")]
+            if len(c) > 8 and c[0].isdigit() and c[1]:
+                ad = next((x for x in ad_s if _ad_key(re.sub(r"\(\d+\)|\(Koşmaz\)", " ", c[1])).startswith(_ad_key(x))), None)
+                if ad and ad not in sira: sira[ad] = int(c[0])
+        if 1 in sira.values(): out[kid] = sira
+    return out
+
+
+SON_BUGUN = bugun_sonuc(GUN, atlar)
+for _k, _a in ((kosular, atlar), (kos_v1, atl_v1), (kos_v3, atl_v3)):
+    for k in _k:
+        s_ = SON_BUGUN.get(k["kosu"])
+        if not s_: continue
+        kaz = next(a for a, v in s_.items() if v == 1); bizim = [k.get("favori"), k.get("ikinci"), k.get("ucuncu")]
+        k.update(sonuc_kazanan=kaz, sonuc_fav_sira=s_.get(k.get("favori")), sonuc_bizim=bizim.index(kaz) + 1 if kaz in bizim else None)
+    for a in _a:
+        s_ = SON_BUGUN.get(a["kosu"])
+        if s_: a["gercek_sira"] = s_.get(a["at"])
+print(f"bugünün sonuçları: {len(SON_BUGUN)} koşu")
 altili_v3 = v3_kupon(GUN, V3)
 
 gun = [dict(tarih=GUN, denetim=denetim, durum=denetim.split(":")[0], kosu_sayisi=len(kosular),
@@ -290,9 +335,11 @@ if not os.environ.get("PANO_IC"):
     K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, cift_top=0.0, cift_kosu=0) for v in ("V1", "V2", "V3")}
     A3 = dict(kupon=0, oynanan=0, tutan=0, oynanan_tutan=0, maliyet=0.0)
     gunler_ = sorted({f[:10] for f in os.listdir(R) if f.endswith("-v3.json")} | {f[:10] for f in os.listdir(R) if f.endswith("-v3-sinama.json") and f[:10] >= "2026-12-25"})
+    GG = []   # 28.12.2026: gün gün birincilik (Notlar'daki karne grafiği)
     for g_ in gunler_:
         sp = os.path.join(KOK, "sonuclar", f"{g_}.sonuc.json")
         if g_ >= GUN or not os.path.exists(sp): continue
+        GG.append(dict(gun=g_, **{v: (K_[v]["birinci"], K_[v]["kosu"]) for v in K_}))
         so = json.load(open(sp, encoding="utf-8")); v3_ = v3_oku(g_)
         pj = os.path.join(R, f"{g_}-puan.json"); kj = os.path.join(R, f"{g_}-kemal-v2.json")
         pu = json.load(open(pj, encoding="utf-8")) if os.path.exists(pj) else {}
@@ -330,4 +377,12 @@ if not os.environ.get("PANO_IC"):
     meta_k = meta + [dict(label="Karne", value="V3 gölgesinin günleri (raporlar/<gün>-v3.json); V1 = puan.json eski sırası, V2 = kemal-v2 sırası, V3 = v3.json (eksik koşular v3-sinama.json, geriye dönük); sonuç sonuclar/<gün>.sonuc.json")]
     json.dump(dict(rows=karne, meta=meta_k), open(os.path.join(OUT, "surum_karne.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(dict(rows=[A3], meta=meta_k), open(os.path.join(OUT, "v3_altili_karne.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    # Gün sonu birikimli birincilik: GG her günün BAŞINDAKİ birikimi tutar; bir sonrakine kaydırıp sonuna son durum eklenir.
+    gunluk = []
+    son_ = {v: (K_[v]["birinci"], K_[v]["kosu"]) for v in K_}
+    for i, x in enumerate(GG):
+        sonra = GG[i + 1] if i + 1 < len(GG) else dict(gun=None, **son_)
+        gunluk.append(dict(gun=x["gun"], **{v: round(100 * sonra[v][0] / sonra[v][1], 1) if sonra[v][1] else None for v in K_},
+                           kosu=sonra["V2"][1]))
+    json.dump(dict(rows=gunluk, meta=meta_k), open(os.path.join(OUT, "karne_gunluk.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print("sürüm karnesi:", {e["surum"]: (e["kosu"], e["birinci"], e["ilk3"]) for e in karne}, "| V3 altılı:", A3)

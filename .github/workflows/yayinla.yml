@@ -58,6 +58,7 @@ jobs:
           GUN=$(ls tjk/raporlar/ | sed -n 's/^\([0-9-]\{10\}\)-puan\.json$/\1/p' | awk -v b="$BUGUN" '$0 <= b' | sort | tail -1)
           test -n "$GUN" || { echo "puan dosyası yok"; exit 1; }
           echo "Gösterilen gün: $GUN (bugün $BUGUN)"
+          git -C tjk sparse-checkout add "/veri/$GUN/sonuc/*_sonuclar.txt"   # gün içi sonuçlar (yalnız bitiş sırası okunur)
           python3 uret/pano_veri.py "$GUN" tjk cikti
 
       - name: Şifrele
