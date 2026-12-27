@@ -9,7 +9,7 @@ Okunanlar (AGF, oran, ganyan ve yorumcu tahmini OKUNMAZ):
   raporlar/<gün>-kanit-etiket.csv, karne/kemal_karar.csv (sabah satırı), karne/tolga_oneri.csv,
   karne/tolga.csv (yalnız tür, at, yatırılan, tuttu, kasa sonrası; ödeme oranı sütunu okunmaz).
 """
-import collections, csv, glob, json, os, subprocess, sys, tempfile
+import re, collections, csv, glob, json, os, subprocess, sys, tempfile
 
 GUN, KOK, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 R = os.path.join(KOK, "raporlar")
@@ -191,6 +191,44 @@ for ad, rows in [("kosular", kosular), ("atlar", atlar), ("tolga", tolga), ("gun
                  ("kosular_v3", kos_v3), ("atlar_v3", atl_v3), ("altili_v3", altili_v3)]:
     json.dump(dict(rows=rows, meta=meta), open(os.path.join(OUT, f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print(f"{GUN}: {len(kosular)} koşu, {len(atlar)} at, {len(tolga)} bahis → {OUT}")
+
+
+# Sabah raporu özeti (28.12.2026, Ömer: "notlar kısmında rapor olarak gözüksün"): raporlar/<gün>.md'nin başlığı,
+# en üstteki uyarı satırları ve "Günün özeti" bölümü; yalnız metin (markdown işaretleri temizlenir).
+def _temiz(x):
+    x = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", x)
+    return x.replace("`", "").strip()
+
+
+BAHIS = re.compile(r"Tolga|kasa|bahis|plase|ikili|ganyan|altılı|kupon|misli", re.I)
+
+
+def rapor_ozet(gun_):
+    p = os.path.join(R, f"{gun_}.md")
+    if not os.path.exists(p): return []
+    out, bolum = [], None
+    for s in open(p, encoding="utf-8").read().splitlines():
+        if s.startswith("# "):
+            out.append(dict(tur="baslik", etiket="", metin=_temiz(s[2:]))); bolum = "ust"; continue
+        if s.startswith("## "):
+            bolum = "ozet" if s[3:].strip().startswith("Günün özeti") else None; continue
+        if bolum and s.strip() and not s.lstrip().startswith(("|", "<")):
+            m = re.match(r"^\s*(?:[-*]\s+)?\*\*(.+?)\*\*:?\s*(.*)$", s)
+            etiket, metin = (m.group(1).rstrip(":"), m.group(2)) if m else ("", s.strip().lstrip("-* ").strip())
+            # Ömer: notlarda bahisle ilgili bir şey olmasın — etiketi bahisse satır, değilse yalnız bahis cümleleri atılır.
+            ayikla = lambda t: " ".join(c for c in re.split(r"(?<=[.;])\s+", t) if not BAHIS.search(c)).strip().rstrip(";").strip()
+            if BAHIS.search(etiket) and len(etiket) < 60: continue
+            etiket, metin = ayikla(etiket), ayikla(metin)
+            if not metin and not etiket: continue
+            out.append(dict(tur="uyari" if bolum == "ust" else "ozet", etiket=_temiz(etiket.replace("**", "")),
+                            metin=_temiz(metin.replace("**", ""))))
+    return out
+
+
+if not os.environ.get("PANO_IC"):
+    rap = rapor_ozet(GUN)
+    json.dump(dict(rows=rap, meta=meta), open(os.path.join(OUT, "rapor.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    print(f"sabah raporu: {len(rap)} satır")
 
 # Dün (bugünden önceki son yarış günü): o günün koşu ve at verisi aynı betikle kurulur, sonuclar/<dün>.sonuc.json'dan
 # yalnız sıra, derece ve fark eklenir (ganyan okunmaz). İç çağrı (PANO_IC=1) dünü yeniden aramaz.
