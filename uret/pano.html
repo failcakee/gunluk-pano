@@ -481,6 +481,8 @@
   const notlar = (acik) => {
     const p = document.getElementById('pano'); if (p) p.classList.toggle('tp-notlar-acik', acik);
     const b = document.getElementById('notlar-btn'); if (b) b.setAttribute('aria-pressed', acik ? 'true' : 'false');
+    // Notlar açıkken sürüm düğmeleri seçili görünmez (hangi sayfada olunduğu net olsun).
+    document.querySelectorAll('#surumler .tp-tab[data-surum]').forEach((x) => x.setAttribute('aria-selected', !acik && x.dataset.surum === TP.surum ? 'true' : 'false'));
     try { localStorage.setItem(NOTLAR, acik ? '1' : '0'); } catch (e) {}
   };
   notlar(false);   // açılış her zaman Bugün · Özet
