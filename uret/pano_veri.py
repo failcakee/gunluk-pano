@@ -123,6 +123,9 @@ def v3_oku(gun_, surum="v3"):
             if k not in d["races"]: d["races"][k] = dict(r, geriye=True)
         var = {(a.get("hipodrom"), a.get("altili_no")) for a in d["altili"]}
         d["altili"] += [dict(a, geriye=True) for a in (s_.get("altili") or []) if (a.get("hipodrom"), a.get("altili_no")) not in var]
+    # 28.12.2026 (Ömer "Evet, düzelt"): altılı art arda 6 koşudur. Gölge betiği atlanan koşuyu sayımdan düşürüp ayakları
+    # kaydırdığı günlerde (26.12 Adana: [3,5,6,7,8,9]) kayıtta ayakları art arda olmayan kupon kaldı; gösterilmez.
+    d["altili"] = [a for a in d.get("altili", []) if [int(n) for n in a.get("kosular", [])] == list(range(int(a["kosular"][0]), int(a["kosular"][0]) + 6))]
     return d
 
 
