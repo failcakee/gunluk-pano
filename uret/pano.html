@@ -226,6 +226,7 @@
     <button class="tp-tab" role="tab" data-surum="v1" aria-selected="false">V1</button>
     <button class="tp-tab" role="tab" data-surum="v2" aria-selected="true">V2</button>
     <button class="tp-tab" role="tab" data-surum="v3" aria-selected="false">V3</button>
+    <button class="tp-tab" role="tab" data-surum="v4" aria-selected="false">V4</button>
     <span class="tp-sep" aria-hidden="true"></span>
     <button class="tp-tab tp-notlar-btn" type="button" id="notlar-btn" aria-pressed="false">Notlar</button>
   </nav>
@@ -499,13 +500,14 @@
     v1: 'V1: eski genel puanlama sırası. Favori, sıralama ve puan V1\'in; güven, kanıt ve Tolga V2\'den. V1\'in altılı kuponu yok.',
     v2: 'V2: canlı sistem (GENEL PUANLAMA V2.0 + Kemal). Altılı kuponları Tolga\'nın.',
     v3: 'V3: gölge (V2B + Karma + Liste, takı, cinsiyet). Favori, sıralama, kazanma % ve altılı V3\'ün; güven, kanıt ve Tolga V2\'den. Puan sütunu boş. V3 25.12 akşamı başladı; ondan önceki koşulara canlı kaydı olmayanlar geriye dönük hesaplandı (aynı yöntem, yalnız o günden önceki veriyle).',
+    v4: 'V4: gölge (tek liste modeli: Seçici girdileri, kenar, hız figürü, kilo farkı, mesafe/pist uygunluğu, yaş; ırk ve koşu türüne göre ağırlık). Favori, sıralama, kazanma % ve altılı V4\'ün; güven, kanıt ve Tolga V2\'den. Puan sütunu boş. V4 29.12 sabahı başlıyor; 25–28.12 koşuları geriye dönük hesaplandı (aynı yöntem, yalnız o günden önceki veriyle).',
   };
   TP.surum = (() => { try { return localStorage.getItem(ANAHTAR) || 'v2'; } catch (e) { return 'v2'; } })();
   if (!NOT[TP.surum]) TP.surum = 'v2';
   const isaretle = () => {
     document.querySelectorAll('#surumler .tp-tab[data-surum]').forEach((b) => b.setAttribute('aria-selected', b.dataset.surum === TP.surum ? 'true' : 'false'));
     const n = document.getElementById('surum-not'); if (n) n.textContent = NOT[TP.surum];
-    document.querySelectorAll('.tp-kupon-sahip').forEach((e) => { e.textContent = TP.surum === 'v3' ? 'V3\'ün' : TP.surum === 'v1' ? 'V1\'in' : 'Tolga\'nın'; });
+    document.querySelectorAll('.tp-kupon-sahip').forEach((e) => { e.textContent = TP.surum === 'v3' ? 'V3\'ün' : TP.surum === 'v4' ? 'V4\'ün' : TP.surum === 'v1' ? 'V1\'in' : 'Tolga\'nın'; });
   };
   const asil = dash._yukle;
   dash._yukle = (v) => {
@@ -575,7 +577,7 @@
   dash.draw('karne-grafik', (el) => {
     const d = dash.data('karne_gunluk'); el.replaceChildren();
     if (d.status !== 'ok' || !d.data || d.data.length < 2) { if (d.status === 'ok') el.append(TP.el('div', 'tp-muted tp-small', 'Grafik en az iki günlük sonuçla çizilir.')); return; }
-    const R_ = d.data, V = ['V1', 'V2', 'V3'], RENK = { V1: '#8FB3A2', V2: '#F3EBD6', V3: '#F2C94C' };
+    const R_ = d.data, V = ['V1', 'V2', 'V3', 'V4'], RENK = { V1: '#8FB3A2', V2: '#F3EBD6', V3: '#F2C94C', V4: '#8DB8E8' };
     const vals = R_.flatMap((x) => V.map((v) => x[v])).filter((x) => x != null);
     let lo = Math.floor(Math.min(...vals) / 5) * 5 - 5, hi = Math.ceil(Math.max(...vals) / 5) * 5 + 5; lo = Math.max(0, lo); hi = Math.min(100, hi);
     const W = 320, H = 130, L = 30, Rr = 8, T = 8, B = 20;
@@ -629,7 +631,7 @@
     const tb = document.createElement('tbody');
     for (const r of d.data) {
       const tr = TP.el('tr', r.surum.toLowerCase() === TP.surum ? 'secili' : null);
-      tr.append(TP.el('td', null, r.surum), TP.el('td', null, `${r.birinci} · ${yuzde(r.birinci, r.kosu)}`),
+      tr.append(TP.el('td', null, r.kosu !== d.data[0].kosu ? `${r.surum} · ${r.kosu} koşu` : r.surum), TP.el('td', null, `${r.birinci} · ${yuzde(r.birinci, r.kosu)}`),
         TP.el('td', null, yuzde(r.ilk2, r.kosu)), TP.el('td', null, yuzde(r.ilk3, r.kosu)),
         TP.el('td', null, r.siralama_puani != null ? '%' + TP.fmt(r.siralama_puani, 1) : '—'));
       tb.append(tr);

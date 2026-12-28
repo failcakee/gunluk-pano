@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import hashes
 
 BURASI = os.path.dirname(os.path.abspath(__file__))
 VERILER = ["gun", "kosular", "atlar", "tolga", "altili", "dun", "dun_atlar", "dun_tolga", "dun_altili",
-           "surum_karne", "v3_altili_karne", "rapor", "karne_gunluk"] + [k + "_" + v for v in ("v1", "v3") for k in ("kosular", "atlar", "altili", "dun", "dun_atlar", "dun_altili")]
+           "surum_karne", "v3_altili_karne", "rapor", "karne_gunluk"] + [k + "_" + v for v in ("v1", "v3", "v4") for k in ("kosular", "atlar", "altili", "dun", "dun_atlar", "dun_altili")]
 TUR = 600_000
 
 

@@ -105,10 +105,10 @@ altili = kuponlar(GUN)
 
 # --- Sürümler (25.12.2026, Ömer): V2 = yukarıdaki canlı sıra (Kemal V2). V1 = puan.json "eski" sırası.
 # V3 = raporlar/<gün>-v3.json (gölge; yarış öncesi kayıt). Güven, kanıt ve Tolga her sürümde V2'nindir.
-def v3_oku(gun_):
+def v3_oku(gun_, surum="v3"):
     # 26.12.2026 (Ömer): canlı kaydı olmayan koşular ve altılılar <gün>-v3-sinama.json'dan (geriye dönük, aynı yöntem,
     # yalnız o günden önceki veri) tamamlanır; bu kayıtlarda "geriye": True.
-    p = os.path.join(R, f"{gun_}-v3.json"); ps = os.path.join(R, f"{gun_}-v3-sinama.json")
+    p = os.path.join(R, f"{gun_}-{surum}.json"); ps = os.path.join(R, f"{gun_}-{surum}-sinama.json")
     d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     # 27.12.2026 (Ömer): sayfa okuma hatasıyla at adı bozuk ("AD | kilo | derece") kaydedilen canlı koşular ve onlara
     # dayanan altılılar atılır; yerlerine geriye dönük kayıt geçer.
@@ -127,6 +127,8 @@ def v3_oku(gun_):
 
 
 V3 = v3_oku(GUN)
+# 28.12.2026 (Ömer): V4 gölgesi (raporlar/<gün>-v4.json), V3 ile aynı biçim.
+V4 = v3_oku(GUN, "v4")
 
 
 def surum_sira(kid, surum, v3):
@@ -145,7 +147,7 @@ def surum_uret(kos, atl, surum, v3):
         o = ss[0] if ss else []
         as_k = [a for a in atl if a["kosu"] == k["kosu"]]
         kos_disi = {a["at"] for a in as_k if a.get("kosmaz") == "evet"}
-        o_ = [a for a in o if a not in kos_disi] if surum == "v3" else o
+        o_ = [a for a in o if a not in kos_disi] if surum in ("v3", "v4") else o
         ks.append(dict(k, favori=o_[0] if len(o_) > 0 else None, ikinci=o_[1] if len(o_) > 1 else None,
                        ucuncu=o_[2] if len(o_) > 2 else None, surum_yok="" if ss else "evet"))
         for a in as_k:
@@ -154,7 +156,7 @@ def surum_uret(kos, atl, surum, v3):
     return ks, as_
 
 
-def v3_kupon(gun_, v3, sonuc=None):
+def v3_kupon(gun_, v3, sonuc=None, etiket="V3", esik="%8,96"):
     """V3 altılı kuponları, Tolga'nın kupon satırlarıyla aynı biçimde (ayak başına bir satır)."""
     out = []
     for c in v3.get("altili", []):
@@ -170,13 +172,14 @@ def v3_kupon(gun_, v3, sonuc=None):
             out.append(dict(tarih=gun_, kupon=f"{hk}-a{c['altili_no']}", hipodrom=c["hipodrom"], altili_no=c["altili_no"], ayak_no=i,
                             kosu=kid, kosu_no=kn, at_sayisi=len(atl_), atlar=" · ".join(f"{a} ({o.index(a) + 1 if a in o else '?'})" for a in atl_),
                             guven=None, belirsiz="", disarida="", kombinasyon=c["kombinasyon"], maliyet=c["maliyet_tl"],
-                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"V3 · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f}".replace(".", ",") + f" · {'oynanır' if c['oyna'] else 'oynanmaz (eşik %8,96)'}" + (" · geriye dönük" if c.get("geriye") else ""),
+                            durum="oynanır" if c["oyna"] else "oynanmaz", not_=f"{etiket} · 6/6 olasılığı %{100 * c['olasilik_6_6']:.1f}".replace(".", ",") + f" · {'oynanır' if c['oyna'] else f'oynanmaz (eşik {esik})'}" + (" · geriye dönük" if c.get("geriye") else ""),
                             kazanan=kaz, kazanan_kuponda=kuponda))
     return out
 
 
 kos_v1, atl_v1 = surum_uret(kosular, atlar, "v1", V3)
 kos_v3, atl_v3 = surum_uret(kosular, atlar, "v3", V3)
+kos_v4, atl_v4 = surum_uret(kosular, atlar, "v4", V4)
 
 # 28.12.2026 (Ömer): V2 ile V3'ün favorisinin ayrıştığı koşular her sürümde işaretlenir.
 _f2 = {k["kosu"]: k.get("favori") for k in kosular}
@@ -212,7 +215,7 @@ def bugun_sonuc(gun_, atlar_):
 
 
 SON_BUGUN = bugun_sonuc(GUN, atlar)
-for _k, _a in ((kosular, atlar), (kos_v1, atl_v1), (kos_v3, atl_v3)):
+for _k, _a in ((kosular, atlar), (kos_v1, atl_v1), (kos_v3, atl_v3), (kos_v4, atl_v4)):
     for k in _k:
         s_ = SON_BUGUN.get(k["kosu"])
         if not s_: continue
@@ -223,6 +226,7 @@ for _k, _a in ((kosular, atlar), (kos_v1, atl_v1), (kos_v3, atl_v3)):
         if s_: a["gercek_sira"] = s_.get(a["at"])
 print(f"bugünün sonuçları: {len(SON_BUGUN)} koşu")
 altili_v3 = v3_kupon(GUN, V3)
+altili_v4 = v3_kupon(GUN, V4, etiket="V4", esik="%9,05")
 
 gun = [dict(tarih=GUN, denetim=denetim, durum=denetim.split(":")[0], kosu_sayisi=len(kosular),
             hipodromlar=", ".join(dict.fromkeys(x["hipodrom"] for x in kosular)),
@@ -233,7 +237,8 @@ meta = [dict(label="pano_veri.py", value=KOD, type="code", lang="python"), dict(
 os.makedirs(OUT, exist_ok=True)
 for ad, rows in [("kosular", kosular), ("atlar", atlar), ("tolga", tolga), ("gun", gun), ("altili", altili),
                  ("kosular_v1", kos_v1), ("atlar_v1", atl_v1), ("altili_v1", []),
-                 ("kosular_v3", kos_v3), ("atlar_v3", atl_v3), ("altili_v3", altili_v3)]:
+                 ("kosular_v3", kos_v3), ("atlar_v3", atl_v3), ("altili_v3", altili_v3),
+                 ("kosular_v4", kos_v4), ("atlar_v4", atl_v4), ("altili_v4", altili_v4)]:
     json.dump(dict(rows=rows, meta=meta), open(os.path.join(OUT, f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print(f"{GUN}: {len(kosular)} koşu, {len(atlar)} at, {len(tolga)} bahis → {OUT}")
 
@@ -281,7 +286,7 @@ if not os.environ.get("PANO_IC"):
     kk_p = os.path.join(KOK, "karne", "kemal_karar.csv")
     gunler = {r["tarih"] for r in csv.DictReader(open(kk_p, encoding="utf-8")) if r["an"] == "sabah"} if os.path.exists(kk_p) else set()
     DUN = max((g for g in gunler if g < GUN), default=None)
-    SUR = {"": [[], []], "_v1": [[], []], "_v3": [[], []]}; dt = []
+    SUR = {"": [[], []], "_v1": [[], []], "_v3": [[], []], "_v4": [[], []]}; dt = []
     son = {}
     if DUN:
         with tempfile.TemporaryDirectory() as td:
@@ -322,17 +327,19 @@ if not os.environ.get("PANO_IC"):
                                           gercek_durum="" if str(v).isdigit() else v, derece=(s.get("derece") or {}).get(at) or "", fark=(s.get("fark") or {}).get(at) or ""))
     dun_alt = kuponlar(DUN) if DUN else []
     dun_alt3 = v3_kupon(DUN, v3_oku(DUN), son) if DUN else []
+    dun_alt4 = v3_kupon(DUN, v3_oku(DUN, "v4"), son, etiket="V4", esik="%9,05") if DUN else []
     meta_d = meta + [dict(label="Dün", value=DUN or "yok"), dict(label="Sonuç", value="sonuclar/<dün>.sonuc.json: sıra, derece, fark; ganyan yalnız dünün biten koşuları için karne/ganyan_tum.csv'den (koşu sonrası)")]
     for ad, rows in [("dun", SUR[""][0]), ("dun_atlar", SUR[""][1]), ("dun_tolga", [dict(x, tarih=DUN) for x in dt]), ("dun_altili", dun_alt),
                      ("dun_v1", SUR["_v1"][0]), ("dun_atlar_v1", SUR["_v1"][1]), ("dun_altili_v1", []),
-                     ("dun_v3", SUR["_v3"][0]), ("dun_atlar_v3", SUR["_v3"][1]), ("dun_altili_v3", dun_alt3)]:
+                     ("dun_v3", SUR["_v3"][0]), ("dun_atlar_v3", SUR["_v3"][1]), ("dun_altili_v3", dun_alt3),
+                     ("dun_v4", SUR["_v4"][0]), ("dun_atlar_v4", SUR["_v4"][1]), ("dun_altili_v4", dun_alt4)]:
         json.dump(dict(rows=rows, meta=meta_d), open(os.path.join(OUT, f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"dün {DUN}: {len(SUR[''][0])} koşu, {len(SUR[''][1])} at; V3 {sum(1 for x in SUR['_v3'][0] if not x.get('surum_yok'))} koşu")
 
 # --- Sürüm karnesi (25.12.2026): V3 gölgesinin başladığı günden bugüne, sonucu kesinleşmiş koşularda üç sürüm aynı
 # koşu kümesinde. Koşmayan atlar her sıralamadan çıkarılır. Yalnız sıra okunur; ganyan ve ödeme okunmaz.
 if not os.environ.get("PANO_IC"):
-    K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, cift_top=0.0, cift_kosu=0) for v in ("V1", "V2", "V3")}
+    K_ = {v: dict(surum=v, kosu=0, birinci=0, ilk2=0, ilk3=0, cift_top=0.0, cift_kosu=0) for v in ("V1", "V2", "V3", "V4")}
     A3 = dict(kupon=0, oynanan=0, tutan=0, oynanan_tutan=0, maliyet=0.0)
     gunler_ = sorted({f[:10] for f in os.listdir(R) if f.endswith("-v3.json")} | {f[:10] for f in os.listdir(R) if f.endswith("-v3-sinama.json") and f[:10] >= "2026-12-25"})
     GG = []   # 28.12.2026: gün gün birincilik (Notlar'daki karne grafiği)
@@ -340,7 +347,7 @@ if not os.environ.get("PANO_IC"):
         sp = os.path.join(KOK, "sonuclar", f"{g_}.sonuc.json")
         if g_ >= GUN or not os.path.exists(sp): continue
         GG.append(dict(gun=g_, **{v: (K_[v]["birinci"], K_[v]["kosu"]) for v in K_}))
-        so = json.load(open(sp, encoding="utf-8")); v3_ = v3_oku(g_)
+        so = json.load(open(sp, encoding="utf-8")); v3_ = v3_oku(g_); v4_ = v3_oku(g_, "v4")
         pj = os.path.join(R, f"{g_}-puan.json"); kj = os.path.join(R, f"{g_}-kemal-v2.json")
         pu = json.load(open(pj, encoding="utf-8")) if os.path.exists(pj) else {}
         kv = json.load(open(kj, encoding="utf-8")) if os.path.exists(kj) else {}
@@ -353,6 +360,9 @@ if not os.environ.get("PANO_IC"):
                  "V2": [a["at"] for a in sorted((kv.get(kid) or {}).get("atlar") or [], key=lambda a: a["sira"])],
                  "V3": r3["order"]}
             if not kaz or not all(O.values()): continue
+            # V4 yalnız kendi kaydı olan koşularda sayılır (28.12.2026'dan; satırında kendi koşu sayısı yazar).
+            r4 = (v4_.get("races") or {}).get(kid)
+            if r4: O["V4"] = r4["order"]
             for v, o in O.items():
                 o = [a for a in o if a in sira_]
                 if kaz not in o: continue
