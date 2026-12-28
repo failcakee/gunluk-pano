@@ -44,6 +44,8 @@ jobs:
             '/raporlar/*-v2-denetim.md' '/raporlar/*-kanit-etiket.csv' '/raporlar/*-program.csv' \
             '/raporlar/*-v3.json' \
             '/raporlar/*-v3-sinama.json' \
+            '/raporlar/*-v4.json' \
+            '/raporlar/*-v4-sinama.json' \
             '/raporlar/????-??-??.md' \
             '/sonuclar/*.sonuc.json' \
             '/karne/kemal_karar.csv' '/karne/tolga_oneri.csv' '/karne/tolga.csv' \
