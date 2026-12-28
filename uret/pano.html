@@ -308,7 +308,22 @@
     <nav class="tp-tabs" id="bb-sekmeler" role="tablist" aria-label="Bahis türü" style="margin-bottom: var(--cds-gap-md)">
       <button class="tp-tab" role="tab" data-bb="bb-tek" aria-selected="true">Tek koşu</button>
       <button class="tp-tab" role="tab" data-bb="bb-altili" aria-selected="false">Altılı</button>
+      <button class="tp-tab" role="tab" data-bb="bb-ikili" aria-selected="false">Sıralı ikili</button>
     </nav>
+    <div id="bb-ikili" hidden>
+      <div class="tp-card" id="bugun-ikili" data-embeddable>
+        <h3>V4 sıralı ikili gölgesi · bugünkü zor koşular</h3>
+        <div class="tp-wrap">
+          <table class="tp-table" data-source="ikili" data-row-key="kosu">
+            <thead><tr>
+              <th data-field="etiket">Koşu</th><th data-field="kombinasyonlar">Kupon (sıralı ikili)</th><th data-field="sonuc">Sonuç</th>
+            </tr></thead>
+            <tbody data-draw="ikili-satirlar"></tbody>
+          </table>
+        </div>
+        <p class="tp-note" data-draw="ikili-not" data-source="ikili_karne">—</p>
+      </div>
+    </div>
     <div id="bb-altili" hidden>
       <div class="tp-card" id="bugun-altili" data-embeddable>
         <h3><span class="tp-kupon-sahip">Tolga'nın</span> bugünkü altılı kuponları · karta dokununca ayaklar açılır</h3>
@@ -422,7 +437,22 @@
       <nav class="tp-tabs" id="db-sekmeler" role="tablist" aria-label="Bahis türü" style="margin-bottom: var(--cds-gap-md)">
         <button class="tp-tab" role="tab" data-db="db-tek" aria-selected="true">Tek koşu</button>
         <button class="tp-tab" role="tab" data-db="db-altili" aria-selected="false">Altılı</button>
+        <button class="tp-tab" role="tab" data-db="db-ikili" aria-selected="false">Sıralı ikili</button>
       </nav>
+      <div id="db-ikili" hidden>
+        <div class="tp-card" id="dun-ikili" data-embeddable>
+          <h3>V4 sıralı ikili gölgesi · dünkü zor koşular</h3>
+          <div class="tp-wrap">
+            <table class="tp-table" data-source="dun_ikili" data-row-key="kosu">
+              <thead><tr>
+                <th data-field="etiket">Koşu</th><th data-field="kombinasyonlar">Kupon (sıralı ikili)</th><th data-field="sonuc">Sonuç</th>
+              </tr></thead>
+              <tbody data-draw="dun-ikili-satirlar"></tbody>
+            </table>
+          </div>
+          <p class="tp-note" data-draw="dun-ikili-not" data-source="ikili_karne">—</p>
+        </div>
+      </div>
       <div id="db-tek">
       <div class="tp-card" id="dun-bahis-kart" data-embeddable>
         <h3>Dünkü bahisler (ana kasa)</h3>
@@ -691,13 +721,13 @@
   document.querySelectorAll('#dun-sekmeler .tp-tab[data-dtab]').forEach((b) => b.addEventListener('click', () => TP.dac(b.dataset.dtab)));
   TP.dbAc = (id) => {
     TP.db = id;
-    ['db-tek', 'db-altili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
+    ['db-tek', 'db-altili', 'db-ikili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
     document.querySelectorAll('#db-sekmeler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.db === id ? 'true' : 'false'));
   };
   document.querySelectorAll('#db-sekmeler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.dbAc(b.dataset.db)));
   TP.bbAc = (id) => {
     TP.bb = id;
-    ['bb-tek', 'bb-altili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
+    ['bb-tek', 'bb-altili', 'bb-ikili'].forEach((x) => { const e = document.getElementById(x); if (e) e.hidden = x !== id; });
     document.querySelectorAll('#bb-sekmeler .tp-tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.bb === id ? 'true' : 'false'));
   };
   document.querySelectorAll('#bb-sekmeler .tp-tab').forEach((b) => b.addEventListener('click', () => TP.bbAc(b.dataset.bb)));
@@ -1018,6 +1048,32 @@ dash.draw('dun-kosu-listesi', (el) => {
     el.append(b);
   }
 });
+
+// 28.12.2026 (Ömer): V4 sıralı ikili gölgesi (sanal; zor koşularda favori 1./2. + değer sırasıyla 2 at, 4 × 100 TL).
+function tpIkili(tb, src, dun) {
+  const d = dash.data(src); if (tpErr(tb, d, 3)) return;
+  if (!d.data.length) { const tr = document.createElement('tr'); const td = TP.el('td', 'tp-muted', dun ? 'Dün zor koşu kuponu yok.' : 'Bugün zor koşu kuponu yok (ya da V4 kaydı henüz yapılmadı).'); td.colSpan = 3; tr.append(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...d.data.map((r) => {
+    const tr = TP.el('tr', 'tp-click'); tr.dataset.key = TP.enc(r.kosu);
+    tr.addEventListener('click', () => dun ? TP.dac('dunkosu', r.kosu) : TP.ac('kosu', r.kosu));
+    const k = TP.el('td'); k.append(TP.el('div', null, r.etiket), TP.el('div', 'tp-small tp-muted', (r.saat || '') + (r.geriye ? ' · geriye' : '')));
+    const kb = TP.el('div'); kb.append(TP.el('b', null, r.kombinasyonlar));
+    const c = TP.el('td'); c.append(kb,
+      TP.el('div', 'tp-small tp-muted', `${r.favori} (%${TP.fmt(r.favori_olasilik)}) ⇄ ${r.yanindakiler}`));
+    if (r.ilk_iki) c.append(TP.el('div', 'tp-small', 'Gerçek ilk iki: ' + r.ilk_iki));
+    const so = TP.el('td'); so.append(TP.el('span', 'tp-pill ' + (r.sonuc === 'tuttu' ? 'ok' : r.sonuc === 'tutmadı' ? 'bad' : 'warn'), r.sonuc || 'bekleniyor'));
+    tr.append(k, c, so); return tr;
+  }));
+}
+function tpIkiliNot(el) {
+  const d = dash.data('ikili_karne'); const r = (d.status === 'ok' && d.data) || [];
+  const s = r.map((x) => `${x.kayit}: ${x.kosu} koşu, ${x.tutan} tuttu (%${Math.round(100 * x.tutan / Math.max(x.kosu, 1))}), sanal ${TP.fmt(x.harcanan, 0)} TL`).join(' · ');
+  el.textContent = 'Sanal kupon: her koşuya 4 sıralı ikili × 100 TL = 400 TL (favori 1. ya da 2., yanında değer sırasıyla 2 at); yalnız zor koşular (V4 ilk iki at toplamı %51,8 altı, en az 7 at). İkramiye gösterilmez. Araştırmada beklenen tutma %16–17.' + (s ? ' Şimdiye kadar — ' + s + '.' : '') + ' "geriye" yazan koşu geriye dönük kayıttır (gölge başlamadan önceki günler).';
+}
+dash.draw('ikili-satirlar', (tb) => tpIkili(tb, 'ikili', false));
+dash.draw('dun-ikili-satirlar', (tb) => tpIkili(tb, 'dun_ikili', true));
+dash.draw('ikili-not', tpIkiliNot);
+dash.draw('dun-ikili-not', tpIkiliNot);
 
 dash.draw('dun-bahis-satirlar', (tb) => {
   const d = dash.data('dun_tolga'); if (tpErr(tb, d, 6)) return;

@@ -130,6 +130,40 @@ def v3_oku(gun_, surum="v3"):
 
 
 V3 = v3_oku(GUN)
+
+
+# 28.12.2026 (Ömer: "gölgeye alalım 400 TL'den" · "çıksın"): V4 sıralı ikili gölgesi. raporlar/<gün>-v4-ikili.json
+# (yarış öncesi kayıt), eksik koşular -v4-ikili-sinama.json'dan (geriye dönük). Sanal; ikramiye okunmaz.
+def ikili_oku(gun_):
+    d = {}
+    for f, geriye in ((f"{gun_}-v4-ikili.json", False), (f"{gun_}-v4-ikili-sinama.json", True)):
+        p = os.path.join(R, f)
+        if not os.path.exists(p): continue
+        for k, c in json.load(open(p, encoding="utf-8")).get("kuponlar", {}).items():
+            if k not in d: d[k] = dict(c, geriye=geriye)
+    rows = []
+    for k, c in sorted(d.items(), key=lambda kv: (kv[1].get("saat") or "", kv[1]["hipodrom"], kv[1]["kosu_no"])):
+        t = c.get("tuttu")
+        rows.append(dict(tarih=gun_, kosu=f"{anahtar(c['hipodrom'])}-{c['kosu_no']}", etiket=f"{c['hipodrom']} {c['kosu_no']}", saat=c.get("saat"),
+                         favori=c["favori"], favori_olasilik=round(100 * c["favori_olasilik"], 1), yanindakiler=", ".join(c["yanindakiler"]),
+                         kombinasyonlar=" · ".join(c["kombinasyonlar"]), tutar=c["maliyet_tl"], geriye=c["geriye"],
+                         sonuc=None if t is None else ("tuttu" if t else "tutmadı"), ilk_iki=" – ".join(c.get("ilk_iki") or [])))
+    return rows
+
+
+def ikili_karne():
+    top = {}
+    for f in sorted(os.listdir(R)):
+        if not re.match(r"\d{4}-\d{2}-\d{2}-v4-ikili(-sinama)?\.json$", f): continue
+        d = json.load(open(os.path.join(R, f), encoding="utf-8")); tur = "geriye dönük" if d.get("amac") == "sınama" else "canlı"
+        for c in d.get("kuponlar", {}).values():
+            if "tuttu" not in c: continue
+            x = top.setdefault(tur, dict(kayit=tur, kosu=0, tutan=0, harcanan=0, ilk_gun=d["gun"], son_gun=d["gun"]))
+            x["kosu"] += 1; x["tutan"] += int(c["tuttu"]); x["harcanan"] += c["maliyet_tl"]; x["son_gun"] = max(x["son_gun"], d["gun"]); x["ilk_gun"] = min(x["ilk_gun"], d["gun"])
+    return [top[k] for k in ("canlı", "geriye dönük") if k in top]
+
+
+ikili = ikili_oku(GUN)
 # 28.12.2026 (Ömer): V4 gölgesi (raporlar/<gün>-v4.json), V3 ile aynı biçim.
 V4 = v3_oku(GUN, "v4")
 
@@ -241,7 +275,8 @@ os.makedirs(OUT, exist_ok=True)
 for ad, rows in [("kosular", kosular), ("atlar", atlar), ("tolga", tolga), ("gun", gun), ("altili", altili),
                  ("kosular_v1", kos_v1), ("atlar_v1", atl_v1), ("altili_v1", []),
                  ("kosular_v3", kos_v3), ("atlar_v3", atl_v3), ("altili_v3", altili_v3),
-                 ("kosular_v4", kos_v4), ("atlar_v4", atl_v4), ("altili_v4", altili_v4)]:
+                 ("kosular_v4", kos_v4), ("atlar_v4", atl_v4), ("altili_v4", altili_v4),
+                 ("ikili", ikili), ("ikili_karne", ikili_karne())]:
     json.dump(dict(rows=rows, meta=meta), open(os.path.join(OUT, f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False)
 print(f"{GUN}: {len(kosular)} koşu, {len(atlar)} at, {len(tolga)} bahis → {OUT}")
 
@@ -335,7 +370,8 @@ if not os.environ.get("PANO_IC"):
     for ad, rows in [("dun", SUR[""][0]), ("dun_atlar", SUR[""][1]), ("dun_tolga", [dict(x, tarih=DUN) for x in dt]), ("dun_altili", dun_alt),
                      ("dun_v1", SUR["_v1"][0]), ("dun_atlar_v1", SUR["_v1"][1]), ("dun_altili_v1", []),
                      ("dun_v3", SUR["_v3"][0]), ("dun_atlar_v3", SUR["_v3"][1]), ("dun_altili_v3", dun_alt3),
-                     ("dun_v4", SUR["_v4"][0]), ("dun_atlar_v4", SUR["_v4"][1]), ("dun_altili_v4", dun_alt4)]:
+                     ("dun_v4", SUR["_v4"][0]), ("dun_atlar_v4", SUR["_v4"][1]), ("dun_altili_v4", dun_alt4),
+                     ("dun_ikili", ikili_oku(DUN) if DUN else [])]:
         json.dump(dict(rows=rows, meta=meta_d), open(os.path.join(OUT, f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"dün {DUN}: {len(SUR[''][0])} koşu, {len(SUR[''][1])} at; V3 {sum(1 for x in SUR['_v3'][0] if not x.get('surum_yok'))} koşu")
 
