@@ -8,6 +8,7 @@ Okunanlar (AGF, oran, ganyan ve yorumcu tahmini OKUNMAZ):
   raporlar/<gün>-<hipodrom>-program.csv (yalnız koşu başlığı: saat, cins, mesafe, pist, ırk),
   raporlar/<gün>-kanit-etiket.csv, karne/kemal_karar.csv (sabah satırı), karne/tolga_oneri.csv,
   karne/tolga.csv (yalnız tür, at, yatırılan, tuttu, kasa sonrası; ödeme oranı sütunu okunmaz).
+  raporlar/<gün>-v4-ikili*.json: V4 sıralı ikili gölgesinin koşu sonrası ikramiyesi (TJK CLAUDE.md üçüncü istisna, 29.12.2026).
 """
 import re, collections, csv, glob, json, os, subprocess, sys, tempfile
 
@@ -147,7 +148,8 @@ def ikili_oku(gun_):
         rows.append(dict(tarih=gun_, kosu=f"{anahtar(c['hipodrom'])}-{c['kosu_no']}", etiket=f"{c['hipodrom']} {c['kosu_no']}", saat=c.get("saat"),
                          favori=c["favori"], favori_olasilik=round(100 * c["favori_olasilik"], 1), yanindakiler=", ".join(c["yanindakiler"]),
                          kombinasyonlar=" · ".join(c["kombinasyonlar"]), tutar=c["maliyet_tl"], geriye=c["geriye"],
-                         sonuc=None if t is None else ("tuttu" if t else "tutmadı"), ilk_iki=" – ".join(c.get("ilk_iki") or [])))
+                         sonuc=None if t is None else ("tuttu" if t else "tutmadı"), ilk_iki=" – ".join(c.get("ilk_iki") or []),
+                         ikramiye=c.get("ikramiye_tl"), odeme_durumu=c.get("odeme_durumu")))
     return rows
 
 
@@ -158,7 +160,10 @@ def ikili_karne():
         d = json.load(open(os.path.join(R, f), encoding="utf-8")); tur = "geriye dönük" if d.get("amac") == "sınama" else "canlı"
         for c in d.get("kuponlar", {}).values():
             if "tuttu" not in c: continue
-            x = top.setdefault(tur, dict(kayit=tur, kosu=0, tutan=0, harcanan=0, ilk_gun=d["gun"], son_gun=d["gun"]))
+            x = top.setdefault(tur, dict(kayit=tur, kosu=0, tutan=0, harcanan=0, ikramiye=0, odemeli_harcanan=0, bekleyen=0, ilk_gun=d["gun"], son_gun=d["gun"]))
+            # 29.12.2026: koşu sonrası ikramiye (TJK CLAUDE.md üçüncü istisna); net yalnız ödemesi işlenmiş kuponlardan
+            if c.get("ikramiye_tl") is not None: x["ikramiye"] += c["ikramiye_tl"]; x["odemeli_harcanan"] += c["maliyet_tl"]
+            else: x["bekleyen"] += 1
             x["kosu"] += 1; x["tutan"] += int(c["tuttu"]); x["harcanan"] += c["maliyet_tl"]; x["son_gun"] = max(x["son_gun"], d["gun"]); x["ilk_gun"] = min(x["ilk_gun"], d["gun"])
     return [top[k] for k in ("canlı", "geriye dönük") if k in top]
 

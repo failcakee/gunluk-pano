@@ -1062,13 +1062,18 @@ function tpIkili(tb, src, dun) {
       TP.el('div', 'tp-small tp-muted', `${r.favori} (%${TP.fmt(r.favori_olasilik)}) ⇄ ${r.yanindakiler}`));
     if (r.ilk_iki) c.append(TP.el('div', 'tp-small', 'Gerçek ilk iki: ' + r.ilk_iki));
     const so = TP.el('td'); so.append(TP.el('span', 'tp-pill ' + (r.sonuc === 'tuttu' ? 'ok' : r.sonuc === 'tutmadı' ? 'bad' : 'warn'), r.sonuc || 'bekleniyor'));
+    if (r.sonuc === 'tuttu') so.append(TP.el('div', 'tp-small', r.ikramiye != null ? '+' + TP.fmt(r.ikramiye, 0) + ' TL' : (r.odeme_durumu || 'ödeme sabah')));
     tr.append(k, c, so); return tr;
   }));
 }
 function tpIkiliNot(el) {
   const d = dash.data('ikili_karne'); const r = (d.status === 'ok' && d.data) || [];
-  const s = r.map((x) => `${x.kayit}: ${x.kosu} koşu, ${x.tutan} tuttu (%${Math.round(100 * x.tutan / Math.max(x.kosu, 1))}), sanal ${TP.fmt(x.harcanan, 0)} TL`).join(' · ');
-  el.textContent = 'Sanal kupon: her koşuya 4 sıralı ikili × 100 TL = 400 TL (favori 1. ya da 2., yanında değer sırasıyla 2 at); yalnız zor koşular (V4 ilk iki at toplamı %51,8 altı, en az 7 at). İkramiye gösterilmez. Araştırmada beklenen tutma %16–17.' + (s ? ' Şimdiye kadar — ' + s + '.' : '') + ' "geriye" yazan koşu geriye dönük kayıttır (gölge başlamadan önceki günler).';
+  const s = r.map((x) => {
+    const net = (x.ikramiye || 0) - (x.odemeli_harcanan || 0);
+    const para = x.odemeli_harcanan ? `, ikramiye ${TP.fmt(x.ikramiye, 0)} TL, net ${net >= 0 ? '+' : '−'}${TP.fmt(Math.abs(net), 0)} TL (geri getirme %${Math.round(100 * x.ikramiye / x.odemeli_harcanan)})` : '';
+    return `${x.kayit}: ${x.kosu} koşu, ${x.tutan} tuttu (%${Math.round(100 * x.tutan / Math.max(x.kosu, 1))}), sanal ${TP.fmt(x.harcanan, 0)} TL${para}${x.bekleyen ? `, ${x.bekleyen} kuponun ödemesi bekleniyor` : ''}`;
+  }).join(' · ');
+  el.textContent = 'Sanal kupon: her koşuya 4 sıralı ikili × 100 TL = 400 TL (favori 1. ya da 2., yanında değer sırasıyla 2 at); yalnız zor koşular (V4 ilk iki at toplamı %51,8 altı, en az 7 at). İkramiye koşu sonrası, ertesi sabah TJK sonucundan işlenir. Araştırmada beklenen tutma %16–17.' + (s ? ' Şimdiye kadar — ' + s + '.' : '') + ' "geriye" yazan koşu geriye dönük kayıttır (gölge başlamadan önceki günler).';
 }
 dash.draw('ikili-satirlar', (tb) => tpIkili(tb, 'ikili', false));
 dash.draw('dun-ikili-satirlar', (tb) => tpIkili(tb, 'dun_ikili', true));
